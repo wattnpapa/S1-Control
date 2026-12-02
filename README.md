@@ -1,6 +1,7 @@
 # S1-Control (MVP)
 
 [![codecov](https://codecov.io/gh/wattnpapa/S1-Control/branch/main/graph/badge.svg)](https://codecov.io/gh/wattnpapa/S1-Control)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-wattnpapa-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/wattnpapa)
 
 > **Hinweis auf dem Branch `v2-architektur`:** Der hier beschriebene v1-Code liegt
 > seit dem Umbau vollständig unter `legacy-v1/`. Alle Befehle dieses Dokuments sind
