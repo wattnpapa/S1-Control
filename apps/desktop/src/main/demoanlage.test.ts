@@ -19,6 +19,9 @@ import type { Aktendienst } from "../worker/aktendienst.js";
 import { DEMO_NAME } from "../worker/demo/demostruktur.js";
 import type { EinsatzEintrag, Protokollzeile, Ruf } from "../kontrakt/index.js";
 
+/** Ein Demo-Einsatz sind Hunderte einzeln gesicherter Schritte; unter Windows dauert das ein Mehrfaches. */
+const DEMO_ZEITLIMIT_MS = 240_000;
+
 const wegwerf: string[] = [];
 afterEach(() => {
   for (const ordner of wegwerf.splice(0)) rmSync(ordner, { recursive: true, force: true });
@@ -90,7 +93,7 @@ describe("Funktionalität: Demo-Einsatz anlegen", () => {
     const liste = await ruf<readonly EinsatzEintrag[]>(werkstatt, { art: "einsaetzeAuflisten" });
     expect(liste.map((e) => e.name)).toEqual([DEMO_NAME]);
     expect(liste[0]?.ordner).toBe(angelegt.ordner);
-  }, 60_000);
+  }, DEMO_ZEITLIMIT_MS);
 
   it("Szenario: ein zweiter Demo-Einsatz am selben Tag bekommt eine laufende Nummer", async () => {
     const werkstatt = baueWerkstatt();
@@ -99,7 +102,7 @@ describe("Funktionalität: Demo-Einsatz anlegen", () => {
     expect(zweiter.ordner).not.toBe(erster.ordner);
     const liste = await ruf<readonly EinsatzEintrag[]>(werkstatt, { art: "einsaetzeAuflisten" });
     expect(liste.map((e) => e.name).sort()).toEqual([DEMO_NAME, `${DEMO_NAME} 2`]);
-  }, 60_000);
+  }, DEMO_ZEITLIMIT_MS);
 
   it("Szenario: nach dem Einspielen schreibt der Arbeitsplatz mit der Uhr des Rechners weiter", async () => {
     const werkstatt = baueWerkstatt();
@@ -113,9 +116,9 @@ describe("Funktionalität: Demo-Einsatz anlegen", () => {
     const dienst = werkstatt.dienste.get(angelegt.akteId);
     const juengste = dienst?.tagebuch({ art: "tagebuchAnfordern", akteId: angelegt.akteId, anzahl: 1 }).zeilen[0];
     expect(juengste?.typ).toBe("EtbEintragErfasst");
-    expect(Math.abs(Date.now() - new Date(juengste?.wanduhr ?? "").getTime())).toBeLessThan(60_000);
+    expect(Math.abs(Date.now() - new Date(juengste?.wanduhr ?? "").getTime())).toBeLessThan(DEMO_ZEITLIMIT_MS);
     expect(dienst?.zustand.hinweise).toEqual([]);
-  }, 60_000);
+  }, DEMO_ZEITLIMIT_MS);
 
   it("Szenario: ohne Share-Pfad sagt die Antwort, was fehlt", async () => {
     const werkstatt = baueWerkstatt();

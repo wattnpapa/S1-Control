@@ -7,6 +7,7 @@
 import { chmodSync, existsSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
@@ -35,7 +36,7 @@ describe("Der PDF-Weg der Web-Schale", () => {
     expect(argumente).toContain("--headless");
     expect(argumente).toContain("--print-to-pdf=/tmp/a/seite.pdf");
     expect(argumente).toContain("--user-data-dir=/tmp/a/profil");
-    expect(argumente.at(-1)).toBe("file:///tmp/a/seite.html");
+    expect(argumente.at(-1)).toBe(pathToFileURL("/tmp/a/seite.html").href);
   });
 
   it("setzt Querformat nur als Vorgabe vor die Regeln der Vorlage", () => {

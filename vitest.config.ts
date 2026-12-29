@@ -154,6 +154,11 @@ export default defineConfig({
             "apps/desktop/src/main/**/*.test.ts",
             "apps/desktop/src/web/**/*.test.ts",
           ],
+          // Wie bei `bdd`: Diese Tests schreiben über das echte Dateisystem.
+          // Unter Windows misst die Vorgabe von fünf Sekunden die Auslastung
+          // des Läufers. Was schnell sein muss, prüfen die Leistungstests selbst.
+          testTimeout: 30_000,
+          hookTimeout: 30_000,
         },
       },
       {
