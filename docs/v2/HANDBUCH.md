@@ -328,6 +328,38 @@ die Teileinheiten wieder selbst.
 Zusammenführen und Aufteilen weist das Programm mit einem Satz ab, wenn danach
 Kräfte doppelt zählten oder aus der Lage fielen.
 
+**So sieht es in der Tabelle aus.** Teileinheiten stehen eingerückt unter
+ihrem Zug, wenn beide im selben Abschnitt sind; sonst nennt die Zeile ihren Zug
+(„↳ …“). Eine Stärke in Klammern zählt nicht selbst, der Tooltip sagt, wo sie
+zählt. „≠ Teile …“ an der Stärke eines Zuges heißt: Seine Meldung und die Summe
+der Teileinheiten weichen voneinander ab; ein Klick stellt beide Zahlen
+nebeneinander und wechselt auf Wunsch, welche gilt.
+
+**„⚠ … Köpfe fehlen“** steht neben der Ist-Stärke, am Zug und an der
+Teileinheit, wenn beim Zug gezählt wird, er selbst aber noch unterwegs, schon
+auf dem Rückmarsch oder in einem Abschnitt ist, der nicht zählt, während
+Teileinheiten vor Ort arbeiten. Dann ist die Ist-Stärke zu klein. Ein Klick
+bietet die beiden Lösungen: Die Teileinheiten zählen einzeln, oder der Zug ist
+auch vor Ort. Druck und Status-Matrix tragen denselben Hinweis.
+
+**„Zugehörigkeit …“** in der Auswahlleiste und im Kontextmenü ordnet markierte
+Einheiten einem Zug zu, bildet aus ihnen einen neuen oder löst sie.
+„Verschieben“, „Status …“ und „Entfernen“ fragen an einem Zug, ob die
+Teileinheiten mitgehen; vorbelegt ist ja, beim Entfernen nein. „Rückgängig“
+nimmt alles zusammen zurück.
+
+**Einen Zug anlegen.** Ist die gewählte Vorlage ein Zug (auch aus „TZ-R OV
+Musterstadt“), stehen seine Teileinheiten mit Häkchen und Stärke in der Maske.
+Herkunft und Abschnitt gelten für alle. „Stärke je Teileinheit“ zählt jede
+einzeln, „Stärke nur für den Zug“ trägt eine Zahl am Zug ein. Bricht das Anlegen
+ab, schreibt „Rest anlegen“ nur, was fehlt.
+
+**Zeitpunkt des Status.** „Status …“ schlägt jetzt vor; wer später einträgt,
+überschreibt die Zeit, auch als taktische Zeit. Sie gilt dann auch als
+Eintreffzeit. In der Tabellenzelle öffnet „Zeit …“ dasselbe Feld. Neben dem
+Status steht, wie lange er gilt; „Vom Standort weg“ in der Übersicht zählt ab
+„OV verlassen“.
+
 **OV verlassen** steht unter „Spalten ▾“ in der Ressourcenplanung. Von dort
 läuft die Abwesenheit bis zur Rückführung oder bis jetzt. Fehlt die Angabe,
 bleibt die Dauer leer; aus der Eintreffzeit rät das Programm sie nicht.
@@ -1014,7 +1046,7 @@ Alle Einheiten der Lage mit Stärke, Status und Zeiten — das Gegenstück zur b
 
 **Zuerst:** Suchen (Strg+F) oder mit Strg+N eine Einheit anlegen — aus einer Vorlage (THW StAN, Feuerwehr, KatS-StAN Nds; Tippen filtert, Enter wählt) oder „Ohne Vorlage“ als freie Zeile. Das Feld „Funkrufname oder Kurzbezeichnung“ füllt bei THW-Einheiten Vorlage, Herkunft und Funkrufname vor.
 
-**Gut zu wissen:** Eine entfernte Einheit bleibt sichtbar, wenn „mit Stillgelegten“ gewählt ist. Entfernen ist kein Löschen: Die Einheit bleibt in der Akte und im Tagebuch, nur die Summen zählen sie nicht mehr. „Gliederung“ setzt über jeden Bereich eine Kopfzeile mit Zwischensumme wie in der Stärketabelle auf Papier; die oberste Zeile ist die Ist-Stärke wie im Kopfband, erwartete Kräfte und alle erfassten Einheiten stehen daneben. Bei KatS-Vorlagen steht an der Soll-Stärke „Annahme“: Die Vorlage nennt dort keine, eingetragen ist die übliche Gliederung — am Standort prüfen. Die Spalten der Ablösung („Ablösung angefordert“ bis „Vorgesehener Auftrag“) unter „Ressourcen“ kommen aus der Ansicht „Anforderungen“ und werden dort bearbeitet; „Ablösung anfordern“ legt für die markierte Zeile eine an; „Funk …“ öffnet für sie Rufgruppen, Funkrufname, Erreichbarkeit und Funkhinweis. „Status …“ setzt für eine oder mehrere markierte Einheiten in einem Schritt Status (vorbelegt „Einsatzbereit“), auf Wunsch Abschnitt und Schicht und trägt die Eintreffzeit „jetzt“ ein, wo noch keine steht: am Meldetisch zum Einbuchen, beim Schichtwechsel für alle auf einmal. Geschrieben wird je Einheit nur, was sich ändert. „Erfassungsbögen“ speichert die Bögen aller markierten Zeilen als eine Bündeldatei nach „ausgaben“, je Einheit die jüngste Fassung; die Erfassungsbogen-App öffnet sie und druckt daraus die PDFs, auch im beendeten Einsatz. Die Marke „läuft ab“ an „Verfügbar bis“ erscheint einen Tag vor Ablauf (K18). Unter „Funk“ steht „Letzter Kontakt“: die jüngere von Funkprobe und Statusmeldung, Bernstein mit Alter, sobald sie älter ist als die Schwelle des Funkplans. „Kopieren“ (Strg+K) öffnet für die markierte Zeile die Anlegemaske mit Bezeichnung, Organisation, Ebene, Herkunft, Stärke, Abschnitt und Vorlage vorbelegt; die Kopie ist eine neue, angeforderte Einheit ohne Aufträge, Fahrzeuge, Personen und Zeiten.
+**Gut zu wissen:** Eine entfernte Einheit bleibt sichtbar, wenn „mit Stillgelegten“ gewählt ist. Entfernen ist kein Löschen: Die Einheit bleibt in der Akte und im Tagebuch, nur die Summen zählen sie nicht mehr. „Gliederung“ setzt über jeden Bereich eine Kopfzeile mit Zwischensumme wie in der Stärketabelle auf Papier; die oberste Zeile ist die Ist-Stärke wie im Kopfband, erwartete Kräfte und alle erfassten Einheiten stehen daneben. Bei KatS-Vorlagen steht an der Soll-Stärke „Annahme“: Die Vorlage nennt dort keine, eingetragen ist die übliche Gliederung — am Standort prüfen. Die Spalten der Ablösung („Ablösung angefordert“ bis „Vorgesehener Auftrag“) unter „Ressourcen“ kommen aus der Ansicht „Anforderungen“ und werden dort bearbeitet; „Ablösung anfordern“ legt für die markierte Zeile eine an; „Funk …“ öffnet für sie Rufgruppen, Funkrufname, Erreichbarkeit und Funkhinweis. „Status …“ setzt für eine oder mehrere markierte Einheiten in einem Schritt Status (vorbelegt „Einsatzbereit“), auf Wunsch Abschnitt und Schicht und trägt die Eintreffzeit ein, wo noch keine steht; der Zeitpunkt ist mit jetzt vorbelegt und änderbar: am Meldetisch zum Einbuchen, beim Schichtwechsel für alle auf einmal. Geschrieben wird je Einheit nur, was sich ändert. „Erfassungsbögen“ speichert die Bögen aller markierten Zeilen als eine Bündeldatei nach „ausgaben“, je Einheit die jüngste Fassung; die Erfassungsbogen-App öffnet sie und druckt daraus die PDFs, auch im beendeten Einsatz. Die Marke „läuft ab“ an „Verfügbar bis“ erscheint einen Tag vor Ablauf (K18). Unter „Funk“ steht „Letzter Kontakt“: die jüngere von Funkprobe und Statusmeldung, Bernstein mit Alter, sobald sie älter ist als die Schwelle des Funkplans. „Zugehörigkeit …“ ordnet markierte Einheiten einem Zug zu, bildet einen neuen oder löst sie; eine Stärke in Klammern zählt beim Zug oder bei den Teileinheiten. „⚠ … Köpfe fehlen“ heißt: Der Zug zählt noch nicht zur Ist-Stärke, seine Teileinheiten sind aber vor Ort — anklicken und auflösen. „Kopieren“ (Strg+K) öffnet für die markierte Zeile die Anlegemaske mit Bezeichnung, Organisation, Ebene, Herkunft, Stärke, Abschnitt und Vorlage vorbelegt; die Kopie ist eine neue, angeforderte Einheit ohne Aufträge, Fahrzeuge, Personen und Zeiten.
 
 **Kürzel:** Strg+N · Strg+K · Strg+E · Strg+M · Strg+F · Strg+Q · Strg+D · Strg+Z
 
