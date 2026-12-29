@@ -253,7 +253,7 @@ am Fuß der Karte „Aufgelöste zeigen (n)“.
 Die Einheitenkarte trägt im Kopf den Hauptknopf **„Einheit anlegen ▾“**
 (Aus Vorlage … Strg+N, Ohne Vorlage, Erfassungsbogen einlesen … Strg+Q), die
 Suche (Strg+F) und **„Spalten ▾“**: die sechs Spaltengruppen (Grunddaten
-immer), „Gliederung nach Bereich“, „Leere Bereiche ausblenden“,
+immer), „Eigene Spalten …“, „Gliederung nach Bereich“, „Leere Bereiche ausblenden“,
 „Stillgelegte zeigen“ und „Spalten zurücksetzen“. Darunter steht nur die
 **Filterzeile**: die Status mit ihrer Zahl, ein Klick filtert; rechts klein,
 was „Spalten“ gerade eingestellt hat.
@@ -315,7 +315,7 @@ erfinden.
 Unter der Tabelle steht, wie man eine Zelle bearbeitet (Doppelklick, Enter,
 Esc), bis an diesem Gerät die erste Zelle geschrieben ist.
 
-### Züge, Abwesenheit und eigene Spalten: was gezählt wird
+### Züge und Abwesenheit: was gezählt wird
 
 **Jeder Kopf zählt einmal.** Gehört eine Einheit zu einem Zug, zählt entweder
 die Stärke, die der Zug selbst gemeldet hat, oder die Summe seiner
@@ -332,10 +332,37 @@ Kräfte doppelt zählten oder aus der Lage fielen.
 läuft die Abwesenheit bis zur Rückführung oder bis jetzt. Fehlt die Angabe,
 bleibt die Dauer leer; aus der Eintreffzeit rät das Programm sie nicht.
 
-**Eigene Spalten** gelten für den Einsatz und damit an allen Arbeitsplätzen.
-Ihre Art (Text, Zahl, Ja/Nein, Zeitpunkt) steht nach dem Anlegen fest. Wer
-eine Spalte entfernt, blendet sie aus; die Werte sind nach dem Einblenden
-wieder da.
+### Eigene Spalten
+
+Fehlt der Tabelle eine Angabe, die dieser Einsatz braucht („Sandsäcke
+verbaut“, „Belehrt“), legt „Spalten ▾“ → **„Eigene Spalten …“** eine Spalte
+an: Name, Art (Text, Zahl, Ja/Nein, Zeitpunkt), „Spalte anlegen“. Sie gilt
+**an allen Arbeitsplätzen** und steht rechts in der Tabelle. Die Art lässt
+sich danach nicht mehr ändern. Gibt es den Namen schon, warnt die Maske.
+
+Dieselbe Maske benennt um (Enter im Namen), ordnet mit ↑ und ↓ (weiter links,
+weiter rechts) und blendet eine Spalte **für alle aus**. Ausblenden löscht
+keine Werte; nach „Einblenden“ sind sie wieder da. Wer die Spalten nur am
+eigenen Platz weghaben will, nimmt den Haken bei „Eigene Spalten“ im Menü
+„Spalten ▾“ heraus.
+
+Eingetragen wird in der Zelle wie sonst: Doppelklick, Enter schreibt, Esc
+verwirft, leer heißt „kein Wert“. Bei **Ja/Nein** genügt ein Klick und eine
+Taste: J, N oder Entf zum Leeren. Zahlen nehmen das Komma („1,5“); mit
+Tausenderpunkt („1.500“) weist die Zelle sie ab, statt anderthalb daraus zu
+machen. Strg+D setzt in einer Zeitspalte „jetzt“. „⚠“ an der Zelle heißt:
+Jemand hat gleichzeitig etwas anderes eingetragen, oder der Wert passt nicht
+zur Art der Spalte. Der Grund steht im Hinweis zur Zelle.
+
+Zahlen werden summiert: je Bereich mit seinen Unterabschnitten in der
+Kopfzeile, gesamt unter der Tabelle. Anders als bei der Stärke zählen auch
+erwartete und beendete Einheiten mit, nur entfernte nicht.
+
+Die **Einheitenliste** führt bis zu drei eigene Spalten neben den festen; ab
+der vierten stehen alle auf einer eigenen Seite dahinter, mit derselben
+Nummer je Einheit. In der **Auswertung** (Excel) stehen sie am Ende, Zahlen
+und Zeiten zum Weiterrechnen. Der Block im Oldenburger Format bleibt, wie er
+ist.
 
 ## Funkplan, Eingang und Anforderungen
 
@@ -1014,7 +1041,7 @@ Alle Einheiten der Lage mit Stärke, Status und Zeiten — das Gegenstück zur b
 
 **Zuerst:** Suchen (Strg+F) oder mit Strg+N eine Einheit anlegen — aus einer Vorlage (THW StAN, Feuerwehr, KatS-StAN Nds; Tippen filtert, Enter wählt) oder „Ohne Vorlage“ als freie Zeile. Das Feld „Funkrufname oder Kurzbezeichnung“ füllt bei THW-Einheiten Vorlage, Herkunft und Funkrufname vor.
 
-**Gut zu wissen:** Eine entfernte Einheit bleibt sichtbar, wenn „mit Stillgelegten“ gewählt ist. Entfernen ist kein Löschen: Die Einheit bleibt in der Akte und im Tagebuch, nur die Summen zählen sie nicht mehr. „Gliederung“ setzt über jeden Bereich eine Kopfzeile mit Zwischensumme wie in der Stärketabelle auf Papier; die oberste Zeile ist die Ist-Stärke wie im Kopfband, erwartete Kräfte und alle erfassten Einheiten stehen daneben. Bei KatS-Vorlagen steht an der Soll-Stärke „Annahme“: Die Vorlage nennt dort keine, eingetragen ist die übliche Gliederung — am Standort prüfen. Die Spalten der Ablösung („Ablösung angefordert“ bis „Vorgesehener Auftrag“) unter „Ressourcen“ kommen aus der Ansicht „Anforderungen“ und werden dort bearbeitet; „Ablösung anfordern“ legt für die markierte Zeile eine an; „Funk …“ öffnet für sie Rufgruppen, Funkrufname, Erreichbarkeit und Funkhinweis. „Status …“ setzt für eine oder mehrere markierte Einheiten in einem Schritt Status (vorbelegt „Einsatzbereit“), auf Wunsch Abschnitt und Schicht und trägt die Eintreffzeit „jetzt“ ein, wo noch keine steht: am Meldetisch zum Einbuchen, beim Schichtwechsel für alle auf einmal. Geschrieben wird je Einheit nur, was sich ändert. „Erfassungsbögen“ speichert die Bögen aller markierten Zeilen als eine Bündeldatei nach „ausgaben“, je Einheit die jüngste Fassung; die Erfassungsbogen-App öffnet sie und druckt daraus die PDFs, auch im beendeten Einsatz. Die Marke „läuft ab“ an „Verfügbar bis“ erscheint einen Tag vor Ablauf (K18). Unter „Funk“ steht „Letzter Kontakt“: die jüngere von Funkprobe und Statusmeldung, Bernstein mit Alter, sobald sie älter ist als die Schwelle des Funkplans. „Kopieren“ (Strg+K) öffnet für die markierte Zeile die Anlegemaske mit Bezeichnung, Organisation, Ebene, Herkunft, Stärke, Abschnitt und Vorlage vorbelegt; die Kopie ist eine neue, angeforderte Einheit ohne Aufträge, Fahrzeuge, Personen und Zeiten.
+**Gut zu wissen:** Eine entfernte Einheit bleibt sichtbar, wenn „mit Stillgelegten“ gewählt ist. Entfernen ist kein Löschen: Die Einheit bleibt in der Akte und im Tagebuch, nur die Summen zählen sie nicht mehr. „Gliederung“ setzt über jeden Bereich eine Kopfzeile mit Zwischensumme wie in der Stärketabelle auf Papier; die oberste Zeile ist die Ist-Stärke wie im Kopfband, erwartete Kräfte und alle erfassten Einheiten stehen daneben. Bei KatS-Vorlagen steht an der Soll-Stärke „Annahme“: Die Vorlage nennt dort keine, eingetragen ist die übliche Gliederung — am Standort prüfen. Die Spalten der Ablösung („Ablösung angefordert“ bis „Vorgesehener Auftrag“) unter „Ressourcen“ kommen aus der Ansicht „Anforderungen“ und werden dort bearbeitet; „Ablösung anfordern“ legt für die markierte Zeile eine an; „Funk …“ öffnet für sie Rufgruppen, Funkrufname, Erreichbarkeit und Funkhinweis. „Status …“ setzt für eine oder mehrere markierte Einheiten in einem Schritt Status (vorbelegt „Einsatzbereit“), auf Wunsch Abschnitt und Schicht und trägt die Eintreffzeit „jetzt“ ein, wo noch keine steht: am Meldetisch zum Einbuchen, beim Schichtwechsel für alle auf einmal. Geschrieben wird je Einheit nur, was sich ändert. „Erfassungsbögen“ speichert die Bögen aller markierten Zeilen als eine Bündeldatei nach „ausgaben“, je Einheit die jüngste Fassung; die Erfassungsbogen-App öffnet sie und druckt daraus die PDFs, auch im beendeten Einsatz. „Spalten ▾“ → „Eigene Spalten …“ legt für diesen Einsatz Spalten an (Text, Zahl, Ja/Nein, Zeitpunkt); sie gelten an allen Arbeitsplätzen. Die Art steht danach fest, Ausblenden löscht keine Werte. In einer Ja/Nein-Zelle schreiben J und N sofort. Die Marke „läuft ab“ an „Verfügbar bis“ erscheint einen Tag vor Ablauf (K18). Unter „Funk“ steht „Letzter Kontakt“: die jüngere von Funkprobe und Statusmeldung, Bernstein mit Alter, sobald sie älter ist als die Schwelle des Funkplans. „Kopieren“ (Strg+K) öffnet für die markierte Zeile die Anlegemaske mit Bezeichnung, Organisation, Ebene, Herkunft, Stärke, Abschnitt und Vorlage vorbelegt; die Kopie ist eine neue, angeforderte Einheit ohne Aufträge, Fahrzeuge, Personen und Zeiten.
 
 **Kürzel:** Strg+N · Strg+K · Strg+E · Strg+M · Strg+F · Strg+Q · Strg+D · Strg+Z
 
