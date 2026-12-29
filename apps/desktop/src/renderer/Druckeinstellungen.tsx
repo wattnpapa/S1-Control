@@ -139,9 +139,15 @@ function Probedruck({ werte }: { readonly werte: Druckwerte }): React.JSX.Elemen
  * berichtigt werden kann. Ohne Verzeichnisziel oder bei Fehlern der Prüfung
  * geht das Speichern weiter — die Prüfung schützt, sie sperrt nicht.
  */
-export async function druckverzeichnisBestaetigt(werte: Druckwerte, frage: (text: string) => boolean = (text) => globalThis.confirm(text)): Promise<boolean> {
-  const pfad = werte.pfad.trim();
-  if (werte.modus !== "verzeichnis" || pfad === "") return true;
+export async function druckverzeichnisBestaetigt(werte: Druckwerte, frage?: (text: string) => boolean): Promise<boolean> {
+  if (werte.modus !== "verzeichnis") return true;
+  return verzeichnisBestaetigt(werte.pfad, "Mit „Probedruck“ prüfen, ob es das Verzeichnis gibt.", frage);
+}
+
+/** Dieselbe Frage für jedes Verzeichnis der Maske; `rat` sagt, wie man es sonst prüft. */
+export async function verzeichnisBestaetigt(roh: string, rat: string, frage: (text: string) => boolean = (text) => globalThis.confirm(text)): Promise<boolean> {
+  const pfad = roh.trim();
+  if (pfad === "") return true;
   try {
     const pruefung = await rufe({ art: "verzeichnisPruefen", pfad });
     if (pruefung.vorhanden) return true;
@@ -151,7 +157,7 @@ export async function druckverzeichnisBestaetigt(werte: Druckwerte, frage: (text
     return angelegt.vorhanden;
   } catch {
     // R2-FM P3-5: „Übernehmen“ schwieg, wenn die Prüfung nicht ging (etwa in der Web-Schale); jetzt sagt es das.
-    useLaden.getState().melde("warnung", `Das Verzeichnis „${pfad}“ ließ sich nicht prüfen; gespeichert. Mit „Probedruck“ prüfen, ob es das Verzeichnis gibt.`);
+    useLaden.getState().melde("warnung", `Das Verzeichnis „${pfad}“ ließ sich nicht prüfen; gespeichert. ${rat}`);
     return true;
   }
 }

@@ -9,15 +9,17 @@
  * von Anfang an offen: Ohne beides lässt sich kein Einsatz öffnen.
  *
  * Schnitt N3: dazu Blatt und Automatikdruck des Nachrichtenvordrucks
- * (`Druckeinstellungen.tsx`, KONZEPT-NACHRICHTEN.md Entscheidung 7).
+ * (`Druckeinstellungen.tsx`, KONZEPT-NACHRICHTEN.md Entscheidung 7) und die
+ * automatische Sicherung (`Sicherungseinstellungen.tsx`).
  */
 
 import { useEffect, useState } from "react";
 
 import type { Profil } from "../kontrakt/index.js";
-import { Druckeinstellungen, druckeinstellungenAus, druckverzeichnisBestaetigt, druckwerteAus, type Druckwerte } from "./Druckeinstellungen.js";
+import { Druckeinstellungen, druckeinstellungenAus, druckverzeichnisBestaetigt, druckwerteAus, verzeichnisBestaetigt, type Druckwerte } from "./Druckeinstellungen.js";
 import { useLaden } from "./laden.js";
 import { PROFILNAME, Profilwahl } from "./Profilwahl.js";
+import { Sicherungseinstellungen, sicherungseinstellungAus, sicherungswerteAus, type Sicherungswerte } from "./Sicherungseinstellungen.js";
 
 type Betriebsart = "fuehrungsstelle" | "meldekopf";
 
@@ -30,6 +32,7 @@ function useEinstellungsfelder() {
   const [profil, setzeProfil] = useState<Profil>(einstellungen.profil ?? "fuehrungsstelle");
   const [ton, setzeTon] = useState(einstellungen.tonBeiBlitz !== false);
   const [druck, setzeDruck] = useState<Druckwerte>(() => druckwerteAus(einstellungen));
+  const [sicherung, setzeSicherung] = useState<Sicherungswerte>(() => sicherungswerteAus(einstellungen));
   // Die Felder folgen den geladenen Einstellungen, solange niemand tippt.
   useEffect(() => {
     setzeShare(einstellungen.sharePfad);
@@ -38,8 +41,9 @@ function useEinstellungsfelder() {
     setzeProfil(einstellungen.profil ?? "fuehrungsstelle");
     setzeTon(einstellungen.tonBeiBlitz !== false);
     setzeDruck(druckwerteAus(einstellungen));
+    setzeSicherung(sicherungswerteAus(einstellungen));
   }, [einstellungen]);
-  return { einstellungen, share, setzeShare, name, setzeName, betriebsart, setzeBetriebsart, profil, setzeProfil, ton, setzeTon, druck, setzeDruck };
+  return { einstellungen, share, setzeShare, name, setzeName, betriebsart, setzeBetriebsart, profil, setzeProfil, ton, setzeTon, druck, setzeDruck, sicherung, setzeSicherung };
 }
 
 /** Die aufgeklappte Maske. */
@@ -51,9 +55,12 @@ function Einstellungen({ aufUebernommen }: { readonly aufUebernommen: () => void
   // und ein Bediener könnte ihn ohnehin nicht auf ein anderes Verzeichnis des
   // Servers umstellen. Das Feld zeigt ihn deshalb nur.
   const shareFest = useLaden((z) => z.umgebung?.plattform === "web");
+  const sicherungVorgegeben = useLaden((z) => z.umgebung?.sicherungVorgegeben === true);
   const uebernimm = async (): Promise<void> => {
     // FM P2-11: Ein fehlendes Druckverzeichnis wird nicht still angelegt, sondern erfragt.
     if (!(await druckverzeichnisBestaetigt(f.druck))) return;
+    // Nur ein Ziel, das dieser Arbeitsplatz selbst einstellt; das des Dienstes prüft der Dienst.
+    if (!sicherungVorgegeben && f.sicherung.an && !(await verzeichnisBestaetigt(f.sicherung.ziel, "Ob die Sicherung gelingt, steht in der Diagnose."))) return;
     await setzeEinstellungen({
       // Was diese Maske nicht zeigt, bleibt (Handzeichen und Stellen je
       // Einsatz aus der Abfrage beim Öffnen, Monitorwahl).
@@ -65,6 +72,7 @@ function Einstellungen({ aufUebernommen }: { readonly aufUebernommen: () => void
       profil: f.profil,
       tonBeiBlitz: f.ton,
       ...druckeinstellungenAus(f.druck, f.einstellungen),
+      ...(sicherungVorgegeben ? {} : sicherungseinstellungAus(f.sicherung, f.einstellungen)),
       // Das Erscheinungsbild gehört dem Fenstermenü; diese Maske reicht es
       // durch, statt es auf den Stand beim Öffnen zurückzudrehen.
       ...(f.einstellungen.theme === undefined ? {} : { theme: f.einstellungen.theme }),
@@ -108,6 +116,7 @@ function Einstellungen({ aufUebernommen }: { readonly aufUebernommen: () => void
         Zwei kurze Töne, wenn eine gesichtete Blitz-Nachricht für eine Stelle dieses Arbeitsplatzes eintrifft. Der Hinweis in der Leiste steht auch ohne Ton.
       </p>
       <Druckeinstellungen werte={f.druck} aufAenderung={f.setzeDruck} />
+      <Sicherungseinstellungen werte={f.sicherung} aufAenderung={f.setzeSicherung} />
       <button type="button" className="haupt" disabled={beschaeftigt} onClick={() => void uebernimm()}>
         Übernehmen
       </button>

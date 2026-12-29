@@ -31,6 +31,7 @@ import { STOERFAELLE, UHR_GRENZE_MS, erkannteStoerfaelle } from "@s1/domaene";
 
 import { useLaden } from "./laden.js";
 import { hinweistext, konflikthinweiseAus, nachrichtIdAusPfad, useNachrichtOeffnen } from "./Nachrichtenhinweise.js";
+import { Sicherungsdiagnose } from "./Sicherungsdiagnose.js";
 import { zeichensatzHerkunft } from "./zeichensatz.js";
 import { alter, bytes } from "./Statuszeile.js";
 import { aktiveArbeitsplaetze, weitereText } from "./arbeitsplatzzahl.js";
@@ -111,6 +112,7 @@ export function befundAus(lagebild: Lagebild | undefined, paketAbgelehnt: boolea
     // Die Ansicht kann ihn deshalb nicht messen; die Karte führt ihn trotzdem,
     // weil der Bediener ihn erlebt. Befund M7-B1.
     unlesbareBoegen: 0,
+    sicherungGescheitert: lagebild?.sicherung?.an === true && lagebild.sicherung.fehler !== "",
   };
 }
 
@@ -159,7 +161,7 @@ export function Diagnose({ jetzt = Date.now() }: DiagnoseEigenschaften = {}): Re
 
       <h3>Was gerade zutrifft</h3>
       {zutreffend.length === 0 ? (
-        <p className="hinweistext">Kein Störfall erkannt. Die sieben Fälle stehen unten zum Nachlesen.</p>
+        <p className="hinweistext">Kein Störfall erkannt. Die acht Fälle stehen unten zum Nachlesen.</p>
       ) : (
         <ul className="stoerfaelle">
           {zutreffend.map((fall) => (
@@ -261,6 +263,8 @@ export function Diagnose({ jetzt = Date.now() }: DiagnoseEigenschaften = {}): Re
         </dl>
       )}
 
+      <Sicherungsdiagnose jetzt={jetzt} />
+
       <h3>Letzte Meldungen</h3>
       {auskunft === undefined || auskunft.letzteMeldungen.length === 0 ? (
         <p className="hinweistext">Nichts gemeldet.</p>
@@ -278,7 +282,7 @@ export function Diagnose({ jetzt = Date.now() }: DiagnoseEigenschaften = {}): Re
         </table>
       )}
 
-      <h3>Die sieben Störfälle</h3>
+      <h3>Die acht Störfälle</h3>
       <p className="hinweistext">
         Dieselbe Liste steht in der Kurzanleitung. Ändert sich einer der Fälle, ändern sich beide.
       </p>

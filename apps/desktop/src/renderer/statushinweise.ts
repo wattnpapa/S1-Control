@@ -52,6 +52,18 @@ export function erklaerungUebertragung(menge: string): string {
   );
 }
 
+/** „Sicherung gestört, letzte gelungene vor 40 min“; `alter` ist leer, wenn es noch keine gibt. */
+export function sicherungText(alter: string): string {
+  return alter === "" ? "Sicherung gestört, noch keine gelungen" : `Sicherung gestört, letzte gelungene ${alter}`;
+}
+
+export function erklaerungSicherung(fehler: string): string {
+  return (
+    `${fehler} Der Einsatz selbst ist davon nicht betroffen: Eingaben und Abgleich laufen weiter. ` +
+    "Das Programm versucht es von selbst wieder; „Jetzt sichern“ steht in der Diagnose."
+  );
+}
+
 export const ERKLAERUNG_UNBEKANNT =
   "Ein anderer Arbeitsplatz arbeitet mit einer neueren Programmfassung und hat Ereignisse geschrieben, die diese Fassung " +
   "nicht kennt. Sie werden aufbewahrt, aber nicht angezeigt. Tun: Programm aktualisieren (Hinweis in den Einstellungen).";

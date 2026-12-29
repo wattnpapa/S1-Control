@@ -28,9 +28,11 @@ import {
   ERKLAERUNG_SHARE,
   ERKLAERUNG_UNBEKANNT,
   erklaerungQuarantaene,
+  erklaerungSicherung,
   erklaerungUebertragung,
   konflikthinweisText,
   quarantaeneText,
+  sicherungText,
   unbekanntText,
 } from "./statushinweise.js";
 import type { Lagebild } from "../kontrakt/index.js";
@@ -87,6 +89,14 @@ interface Warnung {
   readonly ton: "warnung" | "fehler";
   readonly text: string;
   readonly erklaerung: string;
+}
+
+/** Die gestörte Sicherung dieses Arbeitsplatzes; ohne Automatik steht ein Fehler nur in der Diagnose. */
+function sicherungswarnung(lagebild: Lagebild, jetzt: number): readonly Warnung[] {
+  const s = lagebild.sicherung;
+  if (s === undefined || !s.an || s.fehler === "") return [];
+  const text = sicherungText(s.letzte === "" ? "" : alter(s.letzte, jetzt));
+  return [{ kennung: "sicherung", ton: "warnung", text, erklaerung: erklaerungSicherung(s.fehler) }];
 }
 
 /** Die Warnungen dieses Lagebilds in fester Reihenfolge – jede mit Symbol, Wort und Erklärung. */
@@ -173,7 +183,7 @@ export function Statuszeile({ lagebild, jetzt, verbindung }: StatuszeileEigensch
   // **nicht** mehr belegt. Statt „Share erreichbar (gerade eben)" steht, was
   // gilt – sonst hielte der Bediener veraltete Zahlen für aktuell.
   const getrennt = verbindung?.zustand === "unterbrochen" ? verbindung : undefined;
-  const liste = warnungen(lagebild, getrennt !== undefined);
+  const liste = [...warnungen(lagebild, getrennt !== undefined), ...sicherungswarnung(lagebild, jetzt)];
   const aufgeklappt = liste.find((w) => w.kennung === offen);
 
   return (
