@@ -15,7 +15,7 @@
 
 import path from "node:path";
 
-import { DateisystemFehler, type Dateisystem } from "./dateisystem.js";
+import { DateisystemFehler, type Dateisystem, type Lesezugriff } from "./dateisystem.js";
 import type { Einsatzablage } from "./pfade.js";
 
 const dekodierer = new TextDecoder("utf-8", { fatal: false });
@@ -114,7 +114,7 @@ export async function legeEinsatzAn(
 
 /** Liest den Anker eines Ordners; alles Unlesbare ergibt `undefined`. */
 export async function liesEinsatzanker(
-  dateisystem: Dateisystem,
+  dateisystem: Lesezugriff,
   einsatzDatei: string,
 ): Promise<Einsatzanker | undefined> {
   let bytes: Uint8Array;

@@ -67,6 +67,34 @@ describe("packeAkte", () => {
   });
 });
 
+describe("packeAkte während jemand schreibt", () => {
+  it("packt genau den Stand, den es geprüft hat", async () => {
+    const ordner = await leererEinsatz();
+    const echt = knotenDateisystem();
+    const druck = path.join(ordner, "ausgaben", "druck.html");
+    const gelesen: string[] = [];
+    // Nach jedem Lesen ändert ein anderer Arbeitsplatz Anker und Ausgabe.
+    const lebhaft = {
+      ...echt,
+      async liesAb(pfad: string, offset: number) {
+        const bytes = await echt.liesAb(pfad, offset);
+        gelesen.push(pfad);
+        await fsp.writeFile(druck, "<p>neuer Druck</p>");
+        await fsp.writeFile(path.join(ordner, "einsatz.json"), JSON.stringify({ einsatzId: "ein-anderer" }));
+        return bytes;
+      },
+    };
+    let gepackt: readonly Akteneintrag[] = [];
+    const { manifest } = await packeAkte(lebhaft, ordner, new Date("2026-10-30T12:00:00.000Z"), (eintraege) => {
+      gepackt = eintraege;
+      return new Uint8Array();
+    });
+    const anker = gepackt.find((e) => e.pfad === "einsatz.json");
+    expect(JSON.parse(new TextDecoder().decode(anker?.bytes))).toMatchObject({ einsatzId: manifest.einsatzId });
+    expect(new Set(gelesen).size).toBe(gelesen.length);
+  });
+});
+
 describe("legeArchivAb", () => {
   it("ersetzt ein vorhandenes Archiv, statt anzuhängen", async () => {
     const datei = path.join(wurzel, "ziel", "akte.zip");

@@ -24,7 +24,7 @@
 import path from "node:path";
 
 import { pruefeOrdner, endgueltigeBefunde, widerspruechlicheDoppel } from "./aktenpruefung.js";
-import { DateisystemFehler, type Dateisystem } from "./dateisystem.js";
+import { DateisystemFehler, type Dateisystem, type Lesezugriff } from "./dateisystem.js";
 import {
   DATEI_EINSATZ,
   ORDNER_ANHAENGE,
@@ -34,6 +34,7 @@ import {
 } from "./pfade.js";
 import { sha256HexBytes } from "./pruefsummen.js";
 import { mitFrueherenAusgaben } from "./fruehereausgaben.js";
+import { lesestand } from "./lesestand.js";
 
 /**
  * Die Ordner, die mitfahren — in dieser Reihenfolge, damit zwei Exporte
@@ -102,7 +103,7 @@ export interface Manifest {
  * herauskommt, ließe sich nicht vergleichen (§5.3).
  */
 export async function sammleDateien(
-  dateisystem: Dateisystem,
+  dateisystem: Lesezugriff,
   ordner: string,
   praefix = "",
 ): Promise<readonly Akteneintrag[]> {
@@ -127,7 +128,7 @@ export async function sammleDateien(
 }
 
 /** `einsatz.json` zuerst: Sie ist der Anker (§5.6), und wer das Archiv aufmacht, sieht zuerst, welcher Einsatz es ist. */
-async function sammleInhalte(dateisystem: Dateisystem, ordner: string): Promise<Akteneintrag[]> {
+async function sammleInhalte(dateisystem: Lesezugriff, ordner: string): Promise<Akteneintrag[]> {
   const inhalte: Akteneintrag[] = [];
   try {
     inhalte.push({ pfad: DATEI_EINSATZ, bytes: await dateisystem.liesAb(path.join(ordner, DATEI_EINSATZ), 0) });
@@ -152,9 +153,11 @@ export async function packeAkte(
   zeitpunkt: Date,
   packe: Aktenpacker,
 ): Promise<{ readonly bytes: Uint8Array; readonly manifest: Manifest }> {
-  const ergebnis = await pruefeOrdner(dateisystem, ordner);
+  // Prüfung und Inhalt aus demselben Lesestand, auch wenn nebenher geschrieben wird.
+  const gelesen = lesestand(dateisystem);
+  const ergebnis = await pruefeOrdner(gelesen, ordner);
   // R2-ETB P2-1: von Tagebuch und Nachweisung nur der jüngste Stand obenauf, ältere unter `ausgaben/fruehere/`.
-  const inhalte = mitFrueherenAusgaben(await sammleInhalte(dateisystem, ordner));
+  const inhalte = mitFrueherenAusgaben(await sammleInhalte(gelesen, ordner));
   const manifest: Manifest = {
     fassung: EXPORT_FASSUNG,
     erzeugt: zeitpunkt.toISOString(),

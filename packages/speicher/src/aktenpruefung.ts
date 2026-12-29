@@ -25,7 +25,7 @@ import {
   type Zustand,
 } from "@s1/domaene";
 
-import { DateisystemFehler, type Dateisystem } from "./dateisystem.js";
+import { DateisystemFehler, type Lesezugriff } from "./dateisystem.js";
 import { liesEinsatzanker, type Einsatzanker } from "./einsatzordner.js";
 import { kettenanker, type Segmentquelle } from "./kettenanker.js";
 import { DATEI_EINSATZ, ORDNER_EREIGNISSE, zerlegeEreignisDateiname, type Dateikennung } from "./pfade.js";
@@ -179,7 +179,7 @@ interface Pruefkontext {
 }
 
 /** Liest eine Datei ganz; `undefined`, wenn es sie nicht gibt — ohne Größenabfrage (§5.4.2). */
-async function liesGanz(dateisystem: Dateisystem, pfad: string): Promise<Uint8Array | undefined> {
+async function liesGanz(dateisystem: Lesezugriff, pfad: string): Promise<Uint8Array | undefined> {
   try {
     return await dateisystem.liesAb(pfad, 0);
   } catch (fehler) {
@@ -197,7 +197,7 @@ async function liesGanz(dateisystem: Dateisystem, pfad: string): Promise<Uint8Ar
  * kommen aus diesem Bestand.
  */
 async function liesEreignisbestand(
-  dateisystem: Dateisystem,
+  dateisystem: Lesezugriff,
   ereignisordner: string,
   namen: readonly string[],
 ): Promise<{ readonly kennungen: readonly Dateikennung[]; readonly bytesJeName: Map<string, Uint8Array> }> {
@@ -314,7 +314,7 @@ async function pruefeDatei(
  * könnte — ein Aufruffehler und kein Befund über eine Akte: Ein vertippter
  * Pfad darf in einem Abnahmeprotokoll nicht als beschädigte Akte erscheinen.
  */
-export async function pruefeOrdner(dateisystem: Dateisystem, ordner: string): Promise<Pruefergebnis> {
+export async function pruefeOrdner(dateisystem: Lesezugriff, ordner: string): Promise<Pruefergebnis> {
   const befunde: Befund[] = [];
   // `einsatz.json` (§5.6) ist der Anker, an dem §5.7 vor jedem
   // Spiegelungsversuch prüft, ob unter diesem Pfad noch derselbe Einsatz liegt.

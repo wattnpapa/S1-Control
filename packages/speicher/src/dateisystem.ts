@@ -163,3 +163,6 @@ export interface Dateisystem {
    */
   existiert(pfad: string): Promise<boolean>;
 }
+
+/** Was braucht, wer nur liest: Prüfung und Packen der Einsatzakte (`lesestand.ts`). */
+export type Lesezugriff = Pick<Dateisystem, "liesAb" | "listeVerzeichnis">;
