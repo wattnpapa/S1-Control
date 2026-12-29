@@ -571,6 +571,23 @@ export const zLagebild = z.object({
   staerkeErwartet: z.number().int().min(0).optional(),
   /** Köpfe im Archivbereich „Einsatz beendet“ — zählen ebenfalls nicht. */
   staerkeBeendet: z.number().int().min(0).optional(),
+  /**
+   * Additiv (S1-Ausbau §3): Züge, deren eigene Zahl nicht zur Ist-Stärke
+   * zählt, obwohl Teileinheiten vor Ort sind — es fehlen Köpfe
+   * (`zugwarnungen`). Fehlt das Feld: nichts fehlt.
+   */
+  zugwarnungen: z
+    .array(
+      z.object({
+        zugId: z.string(),
+        zug: z.string(),
+        stand: z.string(),
+        teile: z.array(z.object({ id: z.string(), name: z.string() })).readonly(),
+        koepfe: z.number().int().min(0),
+      }),
+    )
+    .readonly()
+    .optional(),
   hinweise: z.number().int().min(0),
   /**
    * Additiv (Fernmelder P2-6, Wunsch des Renderers): Art und Feldpfad der

@@ -53,6 +53,8 @@ import { gliedereEinheiten, type Tabellengliederung } from "./gliederung.js";
 import { rufgruppeGilt, rufgruppenAnzeige, rufgruppenAuswahl } from "./rufgruppen.js";
 import { eigeneSpalten, spaltenwerteDerEinheit, type EigeneSpalte, type Spaltenzelle } from "./spalten.js";
 import { zugangaben, type Zugangaben } from "./zug.js";
+import { ordneZuege } from "./zugordnung.js";
+import { zugwarnungDerZeile, type Zugwarnung } from "./zugwarnung.js";
 
 // ---------------------------------------------------------------------------
 // Die Spalten
@@ -326,6 +328,10 @@ export interface Tabellenzeile extends Partial<Zugangaben> {
   /** S1-Ausbau §2: Grundlage der OV-Abwesenheit (`ovAbwesenheit` rechnet mit der Uhr der Anzeige). */
   readonly ovVerlassenAm?: Zeitpunkt;
   readonly rueckfuehrungAm?: Zeitpunkt;
+  /** S1-Ausbau §3: Einrücktiefe unter dem Zug, wenn er im selben Abschnitt über der Zeile steht (`ordneZuege`). */
+  readonly zugTiefe?: number;
+  /** S1-Ausbau §3: Köpfe fehlen in der Ist-Stärke, weil der Zug noch nicht oder nicht mehr vor Ort zählt. */
+  readonly zugwarnung?: Zugwarnung;
   /** S1-Ausbau §5: die Werte der sichtbaren eigenen Spalten; fehlt, solange es keine Spalte gibt. */
   readonly eigeneWerte?: { readonly [spalteId: string]: Spaltenzelle };
 }
@@ -469,9 +475,15 @@ export function tabellenzeile(zustand: Zustand, einheit: EinheitZustand): Tabell
     ...(kontakt === undefined ? {} : { letzterKontakt: kontakt }),
     ...kopierquelle(einheit),
     ...zugangaben(zustand, einheit),
+    ...warnangabe(zustand, einheit),
     ...zeitangaben(einheit),
     ...(zustand.spalten === undefined ? {} : { eigeneWerte: spaltenwerteDerEinheit(zustand, einheit) }),
   };
+}
+
+function warnangabe(zustand: Zustand, einheit: EinheitZustand): Pick<Tabellenzeile, "zugwarnung"> {
+  const warnung = zugwarnungDerZeile(zustand, einheit);
+  return warnung === undefined ? {} : { zugwarnung: warnung };
 }
 
 function zeitangaben(einheit: EinheitZustand): Pick<Tabellenzeile, "statusSeit" | "ovVerlassenAm" | "rueckfuehrungAm"> {
@@ -635,19 +647,25 @@ export function einheitentabelle(
     return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
   });
 
+  const zugordnung = ordneZuege(gefiltert);
+
   const gegliedert =
     optionen.gliederung === true
-      ? gliedereEinheiten(zustand, gefiltert, {
+      ? gliedereEinheiten(zustand, zugordnung.einheiten, {
           ...(optionen.abschnittId === undefined ? {} : { abschnittId: optionen.abschnittId }),
           ...(optionen.ohneLeereBereiche === undefined ? {} : { ohneLeereBereiche: optionen.ohneLeereBereiche }),
         })
       : undefined;
-  const reihe = gegliedert?.einheiten ?? gefiltert;
+  const reihe = gegliedert?.einheiten ?? zugordnung.einheiten;
 
   const von = Math.max(0, optionen.von ?? 0);
   const anzahl = optionen.anzahl ?? reihe.length;
   return {
-    zeilen: reihe.slice(von, von + anzahl).map((einheit) => tabellenzeile(zustand, einheit)),
+    zeilen: reihe.slice(von, von + anzahl).map((einheit) => {
+      const zugTiefe = zugordnung.tiefe.get(einheit.id);
+      const zeile = tabellenzeile(zustand, einheit);
+      return zugTiefe === undefined ? zeile : { ...zeile, zugTiefe };
+    }),
     gesamtzahl: reihe.length,
     von,
     jeStatus,

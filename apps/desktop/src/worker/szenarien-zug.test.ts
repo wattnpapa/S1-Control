@@ -9,9 +9,10 @@ import { kennzahlen } from "@s1/domaene";
 
 import { aufteilung, zusammenfuehrung } from "../kontrakt/bedienschritte.js";
 import { einheitsanlage } from "../kontrakt/einheitsanlage.js";
-import type { Entwurf } from "../kontrakt/index.js";
+import type { Entwurf, Lagebild, Mitteilung } from "../kontrakt/index.js";
 import { spalteAnlegen, spalteAusblenden, spaltenwertSetzen } from "../kontrakt/spaltenschritte.js";
-import { loesung, staerkeQuelleSetzen, zuordnung } from "../kontrakt/zugschritte.js";
+import { alsTeilschritt } from "../kontrakt/teilschritte.js";
+import { loesung, staerkeQuelleSetzen, zugEinbuchung, zuordnung } from "../kontrakt/zugschritte.js";
 import { grundlage, raeumeAuf, werkstattMitEinemPlatz, type Platz } from "./pruefhilfen/werkstatt.js";
 
 afterEach(raeumeAuf);
@@ -29,6 +30,23 @@ async function zuglage(): Promise<Platz> {
 
 async function gelingt(platz: Platz, ...entwuerfe: readonly Entwurf[]): Promise<void> {
   for (const entwurf of entwuerfe) expect(await platz.dienst.bediene(entwurf)).toMatchObject({ art: "geschrieben" });
+}
+
+/** Schreibt wie die Maske: der erste Schritt ist der Hauptschritt, die übrigen gehören zu ihm. */
+async function alsEinSchritt(platz: Platz, schritte: readonly Entwurf[]): Promise<void> {
+  let hauptId: string | undefined;
+  for (const entwurf of schritte) {
+    const ergebnis = await platz.dienst.bediene(alsTeilschritt(entwurf, hauptId));
+    expect(ergebnis).toMatchObject({ art: "geschrieben" });
+    if (ergebnis.art === "geschrieben") hauptId ??= ergebnis.ereignisId;
+  }
+}
+
+function lagebild(platz: Platz): Lagebild {
+  platz.dienst.sendeVollenStand();
+  const stand = platz.mitteilungen.filter((m): m is Extract<Mitteilung, { art: "stand" }> => m.art === "stand").at(-1);
+  if (stand?.voll === undefined) throw new Error("kein voller Stand");
+  return stand.voll;
 }
 
 function koepfe(platz: Platz): number {
@@ -92,6 +110,38 @@ describe("Funktionalität: Züge", () => {
     expect(zeile(platz, "F").statusSeit).not.toBe(vorher);
     expect((await platz.dienst.zurueck()).art).toBe("geschrieben");
     expect(zeile(platz, "F").statusSeit).toBe(vorher);
+  });
+
+  it("Szenario: Status mit Teileinheiten ist ein Schritt für „Rückgängig“", async () => {
+    const platz = await zuglage();
+    await gelingt(platz, ...zuordnung([{ einheitId: "U1" }], "Z"));
+    const schritte = zugEinbuchung({ einheitId: "Z", status: "IM_EINSATZ" }, [{ einheitId: "U1", status: "IM_EINSATZ" }], { status: "RUHE" });
+    await alsEinSchritt(platz, schritte);
+    expect(lagebild(platz)).toMatchObject({ undoObersteSchritt: "Status setzen (2 Einheiten)", undoObersteTeile: 2 });
+    expect((await platz.dienst.zurueck()).art).toBe("geschrieben");
+    for (const id of ["Z", "U1"]) expect(platz.dienst.zustand.einheiten[id]?.status.wert).toBe("IM_EINSATZ");
+  });
+
+  it("Szenario: ein gebildeter Zug fragt vor der Rücknahme nach dem Grund und verschwindet dann ganz", async () => {
+    const platz = await zuglage();
+    const zug = einheitsanlage({ einheitId: "N", abschnittId: "EO", bezeichnung: "Neuer Zug", organisation: "THW", ebene: "ZUG", staerke: { fuehrer: 0, unterfuehrer: 0, mannschaft: 0 }, reihenfolge: 9, staerkeQuelle: "TEILE" });
+    await alsEinSchritt(platz, [zug, ...zuordnung([{ einheitId: "U1" }, { einheitId: "F" }], "N")]);
+    expect((await platz.dienst.zurueck()).art).toBe("brauchtGrund");
+    // Die Frage kam, bevor etwas zurückgenommen war.
+    expect(platz.dienst.zustand.einheiten["N"]?.teileinheitIds).toHaveLength(2);
+    expect((await platz.dienst.zurueck("falsch gebildet")).art).toBe("geschrieben");
+    expect(platz.dienst.zustand.einheiten["N"]?.entfernt?.wert).toBe(true);
+    expect(platz.dienst.zustand.einheiten["U1"]?.uebergeordneteEinheitId?.wert ?? null).toBeNull();
+  });
+
+  it("Szenario: Zug noch im Anmarsch, Teileinheit schon da — das Lagebild nennt die fehlenden Köpfe", async () => {
+    const platz = await zuglage();
+    await gelingt(platz, ...zuordnung([{ einheitId: "U1" }], "Z"));
+    expect(lagebild(platz).zugwarnungen).toBeUndefined();
+    await gelingt(platz, { typ: "StatusGesetzt", nutzlast: { einheitId: "Z" }, vorher: "IM_EINSATZ", neu: "ANMARSCH" });
+    expect(lagebild(platz).zugwarnungen).toMatchObject([{ zugId: "Z", koepfe: 9, teile: [{ id: "U1" }] }]);
+    await gelingt(platz, staerkeQuelleSetzen("Z", null, "TEILE"));
+    expect(lagebild(platz).zugwarnungen).toBeUndefined();
   });
 });
 

@@ -283,6 +283,8 @@ export {
   type Zugangaben,
   type Zugwahl,
 } from "./zug.js";
+export { ordneZuege, type Zugordnung } from "./zugordnung.js";
+export { zugwarnung, zugwarnungDerZeile, zugwarnungText, zugwarnungen, type Zugwarnung } from "./zugwarnung.js";
 export {
   eigeneSpalten,
   spaltensumme,

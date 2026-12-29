@@ -2,7 +2,7 @@
 
 import { projektion, type EinheitZustand, type Zustand } from "@s1/domaene";
 
-import type { Spaltenansicht, Zugansicht, Zugteil } from "../kontrakt/index.js";
+import type { Lagebild, Spaltenansicht, Zugansicht, Zugteil } from "../kontrakt/index.js";
 
 type Lagezeiger = Zugansicht["lageZeiger"];
 
@@ -25,6 +25,12 @@ function zugteil(einheit: EinheitZustand): Zugteil {
 export function zugansicht(zustand: Zustand, lageZeiger: Lagezeiger, einheitIds: readonly string[]): Zugansicht {
   const teileinheiten = Object.fromEntries(einheitIds.map((id) => [id, projektion.alleTeileinheiten(zustand, id).map(zugteil)]));
   return { lageZeiger, zuege: projektion.moeglicheZuege(zustand, einheitIds), teileinheiten };
+}
+
+/** Das Feld des Lagebilds zu fehlenden Köpfen; leer bleibt es weg. */
+export function zugwarnungenTeil(zustand: Zustand): Pick<Lagebild, "zugwarnungen"> {
+  const zugwarnungen = projektion.zugwarnungen(zustand);
+  return zugwarnungen.length === 0 ? {} : { zugwarnungen };
 }
 
 export function spaltenansicht(zustand: Zustand, lageZeiger: Lagezeiger): Spaltenansicht {

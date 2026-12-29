@@ -85,7 +85,7 @@ export function moeglicheZuege(zustand: Zustand, einheitIds: readonly Id[]): rea
 }
 
 /** Der oberste Vorfahr mit `EIGEN` — bei ihm zählen die Köpfe der Einheit; fehlt, wenn keiner `EIGEN` ist. */
-function zaehlenderVorfahr(zustand: Zustand, einheit: EinheitZustand): Id | undefined {
+export function zaehlenderVorfahr(zustand: Zustand, einheit: EinheitZustand): Id | undefined {
   let oberster: Id | undefined;
   for (let id = einheit.wirksameUebergeordneteId; id !== undefined; id = zustand.einheiten[id]?.wirksameUebergeordneteId) {
     if (zustand.einheiten[id]?.wirksameStaerkeQuelle === "EIGEN") oberster = id;

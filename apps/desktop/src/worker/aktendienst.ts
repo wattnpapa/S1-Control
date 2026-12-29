@@ -165,7 +165,7 @@ import { offeneVokabelkorrekturen, vokabelnKorrigieren } from "./vokabelkorrektu
 import { Bearbeitungssperren } from "./bearbeitungssperren.js";
 import { pruefeVorwert } from "./vorwertpruefung.js";
 import { pruefeGegenZustand } from "./zustandspruefung.js";
-import { spaltenansicht, zugansicht } from "./zugansichten.js";
+import { spaltenansicht, zugansicht, zugwarnungenTeil } from "./zugansichten.js";
 import { pruefeEinheitsteil } from "./einheitsteilpruefung.js";
 import { pruefeVersorgung } from "./versorgungspruefung.js";
 import { pruefeFunk } from "./funkpruefung.js";
@@ -2243,6 +2243,7 @@ export class Aktendienst {
       staerkeJeStatus,
       staerkeErwartet: ausserhalb.erwartet,
       staerkeBeendet: ausserhalb.beendet,
+      ...zugwarnungenTeil(zustand),
       hinweise: zustand.hinweise.length,
       // Additiv (FM P2-6): Art und Pfad der ersten Hinweise, für „Nachricht öffnen“ in der Diagnose.
       // Additiv (R2-ETB P2-4, R2-SGL P2-2): an Nachrichten mit Satz (Nummer, Betreff, die beiden Werte).
