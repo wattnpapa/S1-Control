@@ -27,8 +27,9 @@
  * Beschriftung.
  */
 
-import { projektion, type Spalte, type Zustand } from "@s1/domaene";
+import { projektion, type EigeneSpalte, type Spalte, type Zustand } from "@s1/domaene";
 
+import { ZEITSTIL, eigeneAusgabespalten, eigenerWert, mitStilen, type Zellwert } from "./xlsx-spalten.js";
 import { schreibeZip, textEintrag, type Zipoptionen } from "./zip.js";
 
 /** Die Spalte, die das Blatt „Auswertung“ der Excel zusätzlich führt (§4.4). */
@@ -92,7 +93,7 @@ export function spaltenname(nummer: number): string {
 }
 
 export interface Zeilenwerte {
-  readonly werte: readonly (string | number)[];
+  readonly werte: readonly Zellwert[];
 }
 
 /**
@@ -118,12 +119,12 @@ function istZahlenspalte(spalte: Spalte): boolean {
  * darin: §5.4.5 lässt sie im Zustand, und eine Auswertung, die sie
  * verschwiegen hätte, wäre als Nachweis nach dem Einsatz weniger wert.
  */
-function zeilen(zustand: Zustand, spalten: readonly Spalte[]): readonly Zeilenwerte[] {
+function zeilen(zustand: Zustand, spalten: readonly Spalte[], eigene: readonly EigeneSpalte[]): readonly Zeilenwerte[] {
   const ausschnitt = projektion.einheitentabelle(zustand, { mitStillgelegten: true });
   return ausschnitt.zeilen.map((zeile) => {
     const abschnitt = zustand.abschnitte[zeile.abschnittId];
     const bereich = typeof abschnitt?.name.wert === "string" ? abschnitt.name.wert : zeile.abschnittId;
-    const werte: (string | number)[] = [bereich];
+    const werte: Zellwert[] = [bereich];
     for (const spalte of spalten) {
       const text = zeile.zellen[spalte.schluessel]?.text ?? "";
       // Zahlen als Zahlen und nicht als Text: Eine Spalte mit Textzahlen
@@ -136,6 +137,7 @@ function zeilen(zustand: Zustand, spalten: readonly Spalte[]): readonly Zeilenwe
         werte.push(zellentext(text));
       }
     }
+    for (const spalte of eigene) werte.push(eigenerWert(spalte, zeile, zellentext));
     return { werte };
   });
 }
@@ -175,16 +177,18 @@ export interface Auswertungsoptionen extends Zipoptionen {
 export function auswertungAlsXlsx(zustand: Zustand, optionen: Auswertungsoptionen = {}): Uint8Array {
   const gruppen = optionen.gruppen ?? projektion.SPALTENGRUPPEN;
   const spalten = projektion.spaltenDerGruppen(gruppen);
+  const eigene = eigeneAusgabespalten(zustand, optionen.gruppen);
   const koepfe: Ausgabespalte[] = [
     { kopf: SPALTE_BEREICH, zahl: false },
     ...spalten.map((spalte) => ({ kopf: spalte.kopf, zahl: istZahlenspalte(spalte) })),
+    ...eigene.map((spalte) => ({ kopf: zellentext(spalte.name), zahl: spalte.art === "ZAHL" })),
   ];
-  const daten = zeilen(zustand, spalten);
+  const daten = zeilen(zustand, spalten, eigene);
   const einsatzName =
     typeof zustand.einsatz?.name.wert === "string" ? zustand.einsatz.name.wert : "(ohne Namen)";
   const stand = optionen.stand ?? "";
 
-  return einblattmappe({ name: "Auswertung", titel: `${einsatzName}${stand === "" ? "" : ` — ${stand}`}`, koepfe, daten }, optionen);
+  return einblattmappe({ name: "Auswertung", titel: `${einsatzName}${stand === "" ? "" : ` — ${stand}`}`, koepfe, daten, eigene }, optionen);
 }
 
 /** Ein Blatt mit Titel-, Summen- und Kopfzeile — geteilt von Auswertung und Auswahlliste. */
@@ -193,15 +197,19 @@ export interface Tabellenblatt {
   readonly titel: string;
   readonly koepfe: readonly Ausgabespalte[];
   readonly daten: readonly Zeilenwerte[];
+  /** Die eigenen Spalten darin: Eine Zeitspalte braucht ein Zahlenformat. */
+  readonly eigene: readonly EigeneSpalte[];
 }
 
 export function einblattmappe(blatt: Tabellenblatt, optionen: Zipoptionen): Uint8Array {
+  const stile = mitStilen(INHALTSTYPEN, MAPPENVERWEISE, blatt.eigene);
   return schreibeZip(
     [
-      textEintrag("[Content_Types].xml", INHALTSTYPEN),
+      textEintrag("[Content_Types].xml", stile.inhaltstypen),
       textEintrag("_rels/.rels", WURZELVERWEISE),
       textEintrag("xl/workbook.xml", arbeitsmappe(blatt.name)),
-      textEintrag("xl/_rels/workbook.xml.rels", MAPPENVERWEISE),
+      textEintrag("xl/_rels/workbook.xml.rels", stile.mappenverweise),
+      ...stile.eintraege,
       textEintrag("xl/worksheets/sheet1.xml", baueBlatt(blatt.koepfe, blatt.daten, blatt.titel)),
     ],
     optionen,
@@ -522,15 +530,27 @@ export function oldenburgAlsXlsx(zustand: Zustand, optionen: Oldenburgoptionen =
  * ohne Aussage — und bei 41 Zeilen mit 28 Spalten sind es einige Kilobyte
  * Ankündigung ohne Inhalt.
  */
-function zelle(spalte: number, zeile: number, wert: string | number): string {
+function zelle(spalte: number, zeile: number, wert: Zellwert): string {
   const bezug = `${spaltenname(spalte)}${String(zeile)}`;
   if (typeof wert === "number") return `<c r="${bezug}"><v>${String(wert)}</v></c>`;
+  if (typeof wert === "object") return `<c r="${bezug}" s="${String(ZEITSTIL)}"><v>${String(wert.serie)}</v></c>`;
   if (wert === "") return "";
   return `<c r="${bezug}" t="inlineStr"><is><t xml:space="preserve">${xmlMaskieren(wert)}</t></is></c>`;
 }
 
 /** Die drei Kopfzeilen: Stand, Summen, Spaltennamen. */
 const KOPFZEILEN = 3;
+
+/**
+ * Die Summe einer Zahlspalte; leer, wenn keine einzige Zeile eine Zahl trägt
+ * (eigene Spalte ohne Meldung — keine Angabe ist keine Null). Auf neun Stellen
+ * gerundet: 0,1 + 0,2 soll 0,3 sein.
+ */
+function spaltensummeDesBlatts(daten: readonly Zeilenwerte[], spalte: number): number | string {
+  const zahlen = daten.map((zeile) => zeile.werte[spalte]).filter((wert): wert is number => typeof wert === "number");
+  if (zahlen.length === 0 && daten.length > 0) return "";
+  return Number(zahlen.reduce((summe, wert) => summe + wert, 0).toFixed(9));
+}
 
 function baueBlatt(
   koepfe: readonly Ausgabespalte[],
@@ -547,16 +567,7 @@ function baueBlatt(
   // Zeile 2: die Summenzeile. **Werte, keine Formeln** — siehe Dateikopf.
   const summen: (string | number)[] = ["Summe über alle Zeilen"];
   for (let spalte = 1; spalte < koepfe.length; spalte += 1) {
-    if (!(koepfe[spalte] as Ausgabespalte).zahl) {
-      summen.push("");
-      continue;
-    }
-    summen.push(
-      daten.reduce((summe, zeile) => {
-        const wert = zeile.werte[spalte];
-        return summe + (typeof wert === "number" ? wert : 0);
-      }, 0),
-    );
+    summen.push((koepfe[spalte] as Ausgabespalte).zahl ? spaltensummeDesBlatts(daten, spalte) : "");
   }
   zeilenXml.push(
     `<row r="2">${summen.map((wert, stelle) => zelle(stelle + 1, 2, wert)).join("")}</row>`,

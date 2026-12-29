@@ -70,6 +70,8 @@ export interface MaskeEigenschaften {
   /** Wird bei Escape und beim Abbrechen-Knopf gerufen. */
   readonly aufAbbrechen: () => void;
   readonly bestaetigungstext?: string;
+  /** Additiv: „Schließen“ statt „Abbrechen“, wo schon Geschriebenes nicht zurückgenommen wird (eigene Spalten). */
+  readonly abbrechentext?: string;
   /** Sperrt den Bestätigungsknopf, solange die Eingabe unvollständig ist. */
   readonly bereit?: boolean;
   /**
@@ -126,6 +128,7 @@ export function Maske({
   aufBestaetigen,
   aufAbbrechen,
   bestaetigungstext = "Übernehmen",
+  abbrechentext = "Abbrechen",
   bereit = true,
   bereitGrund,
   nurKnopf = false,
@@ -293,7 +296,7 @@ export function Maske({
             {laeuft ? "…" : bestaetigungstext}
           </button>
           <button type="button" className="abbrechen" title={zurueckstellbar ? "Schließen; der Entwurf bleibt bis zum nächsten Öffnen" : undefined} onClick={abbrechen}>
-            {zurueckstellbar ? "Abbrechen" : verwerfenFrage ? (unklar ? "Trotzdem verwerfen" : "Verwerfen") : "Abbrechen"}
+            {zurueckstellbar ? "Abbrechen" : verwerfenFrage ? (unklar ? "Trotzdem verwerfen" : "Verwerfen") : abbrechentext}
           </button>
           {zurueckstellbar && (
             <button type="button" className="verwerfen" title="Den Entwurf löschen; fragt einmal nach" onClick={verwerfen}>

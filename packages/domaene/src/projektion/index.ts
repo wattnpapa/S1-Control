@@ -308,6 +308,7 @@ export { type Filterauswahl, type Filterwert } from "./filterwerte.js";
 export { type Gruppenkopf, type Gruppierungswahl, type Tabellengruppierung } from "./gruppierung.js";
 export { TEILMENGE_TEXT, auswahlTexte, merkmalzahlText, nichtGezaehltTexte, ohnePersonenText, staerkeKurz } from "./auswahltexte.js";
 export { qualifikationenAus, type Merkmalwert } from "./qualifikation.js";
+export { spaltensummen, type Spaltensummen, type Summenwerte } from "./spaltensummen.js";
 export { einsatzzeiten, type Einsatzzeitzeile } from "./einsatzzeiten.js";
 export { ruecklauf, type Ruecklaufkopie, type Ruecklaufzeile } from "./ruecklauf.js";
 export {

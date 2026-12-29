@@ -18,7 +18,8 @@ import { merkmalTitel, merkmalwerte, OHNE_ANGABE, ohneAngabeTitel, type Gruppenm
 import { ordnung } from "./filterwerte.js";
 import { einsatzsumme, type Einsatzsumme } from "./gliederung.js";
 import type { Merkmalwert } from "./qualifikation.js";
-import { eigeneSpalten, spaltensumme } from "./spalten.js";
+import { eigeneSpalten } from "./spalten.js";
+import { spaltensummen, type Summenwerte } from "./spaltensummen.js";
 import { alleTeileinheiten } from "./zug.js";
 
 export interface Gruppierungswahl {
@@ -45,8 +46,8 @@ export interface Gruppenkopf {
   readonly nichtGezaehlt: NichtGezaehlt;
   /** Personen und Fahrzeuge der Filterbedingungen in dieser Gruppe. */
   readonly zahlen: readonly Merkmalzahl[];
-  /** Summen der eigenen Zahlenspalten, je `spalteId`. */
-  readonly spaltensummen?: { readonly [spalteId: string]: number };
+  /** Summen der eigenen Zahlenspalten; fehlt, solange es keine solche Spalte gibt. */
+  readonly spaltensummen?: Summenwerte;
 }
 
 export interface Tabellengruppierung {
@@ -118,7 +119,7 @@ function kopf(index: Einheitenindex, gruppe: Gruppe, von: number, umfeld: Gruppi
     beendet: koepfe(stand.beendet),
     nichtGezaehlt: nichtGezaehlt(index, gruppe.mitglieder),
     zahlen: merkmalzahlen(index, gruppe.mitglieder, bedingungen, texte),
-    ...(zahlspalten.length === 0 ? {} : { spaltensummen: Object.fromEntries(zahlspalten.map((s) => [s.spalteId, spaltensumme(gruppe.mitglieder, s.spalteId)])) }),
+    ...(zahlspalten.length === 0 ? {} : { spaltensummen: spaltensummen(gruppe.mitglieder, zahlspalten).gesamt }),
   };
 }
 

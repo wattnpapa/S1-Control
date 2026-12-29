@@ -86,8 +86,10 @@ export function spaltenwerteDerEinheit(
 
 /** Die Summe einer Zahlenspalte über die Einheiten; Werte, die keine Zahl sind, zählen nicht. */
 export function spaltensumme(einheiten: readonly EinheitZustand[], spalteId: Id): number {
-  return einheiten.reduce((summe, e) => {
+  const summe = einheiten.reduce((bisher, e) => {
     const wert = e.spaltenwerte?.[spalteId]?.wert;
-    return typeof wert === "number" ? summe + wert : summe;
+    return typeof wert === "number" ? bisher + wert : bisher;
   }, 0);
+  // 0,1 + 0,2 soll 0,3 heißen und nicht 0,30000000000000004.
+  return Number(summe.toFixed(9));
 }

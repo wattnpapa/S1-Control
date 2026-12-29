@@ -10,6 +10,10 @@
 
 import { projektion, statusTitel, type EigeneSpalte, type Staerke, type Zustand } from "@s1/domaene";
 
+import { summentexte } from "./einheitenliste-spalten.js";
+import { eigenerWert, type Zellwert } from "./xlsx-spalten.js";
+import { zellentext } from "./xlsx.js";
+
 /** Was die Sicht bestimmt — dieselben Optionen wie beim Anzeigen, ohne Ausschnitt. */
 export type Auswahlsicht = Pick<projektion.Tabellenoptionen, "abschnittId" | "suche" | "mitStillgelegten" | "status" | "filter" | "gruppierung">;
 
@@ -30,6 +34,8 @@ export interface Auswahlzeile {
   readonly bemerkung: string;
   /** Je Spalte aus `eigeneSpalten` ein Text, Zahlen als Zahl. */
   readonly eigene: readonly (string | number)[];
+  /** Dieselben Werte für die Tabellenkalkulation: Ein Zeitpunkt bleibt dort eine Zeit. */
+  readonly eigeneZellwerte: readonly Zellwert[];
 }
 
 export interface Auswahlgruppe {
@@ -38,6 +44,8 @@ export interface Auswahlgruppe {
   /** „3 Einheiten“ und was nicht in der Summe steht, als Sätze. */
   readonly hinweise: readonly string[];
   readonly zeilen: readonly Auswahlzeile[];
+  /** Je eigener Spalte die Summe als Text, leer ohne Summe. */
+  readonly eigeneSummen: readonly string[];
 }
 
 export interface Auswahllistendaten {
@@ -50,6 +58,7 @@ export interface Auswahllistendaten {
   /** Die Zählung der Auswahl als Sätze. */
   readonly zaehlung: readonly string[];
   readonly eigeneSpalten: readonly EigeneSpalte[];
+  readonly eigeneSummen: readonly string[];
 }
 
 const koepfe = (s: Staerke): number => s.fuehrer + s.unterfuehrer + s.mannschaft;
@@ -91,6 +100,7 @@ function auswahlzeile(zeile: projektion.Tabellenzeile, gruppe: string, spalten: 
       const zelle = zeile.eigeneWerte?.[spalteId];
       return typeof zelle?.wert === "number" ? zelle.wert : (zelle?.text ?? "");
     }),
+    eigeneZellwerte: spalten.map((spalte) => eigenerWert(spalte, zeile, zellentext)),
   };
 }
 
@@ -119,14 +129,17 @@ export function auswahllistendaten(zustand: Zustand, sicht: Auswahlsicht): Auswa
   // Ohne Gruppierung gilt die Vorgabe der Tabelle: nach Bereichen.
   const tabelle = projektion.einheitentabelle(zustand, { ...sicht, gliederung: true, ohneLeereBereiche: true });
   const spalten = tabelle.eigeneSpalten ?? [];
-  const schneide = (von: number, zeilen: number, titel: string): readonly Auswahlzeile[] =>
-    tabelle.zeilen.slice(von, von + zeilen).map((z) => auswahlzeile(z, titel, spalten));
+  const inhalt = (von: number, zeilen: number, titel: string): Pick<Auswahlgruppe, "zeilen" | "eigeneSummen"> => {
+    const eigene = tabelle.zeilen.slice(von, von + zeilen);
+    const einheiten = eigene.flatMap((z) => zustand.einheiten[z.einheitId] ?? []);
+    return { zeilen: eigene.map((z) => auswahlzeile(z, titel, spalten)), eigeneSummen: summentexte(spalten, projektion.spaltensummen(einheiten, spalten).gesamt) };
+  };
   const gruppen: readonly Auswahlgruppe[] =
     tabelle.gruppierung !== undefined
-      ? tabelle.gruppierung.gruppen.map((g) => ({ titel: g.titel, staerke: g.staerke, hinweise: hinweise(g), zeilen: schneide(g.von, g.zeilen, g.titel) }))
+      ? tabelle.gruppierung.gruppen.map((g) => ({ titel: g.titel, staerke: g.staerke, hinweise: hinweise(g), ...inhalt(g.von, g.zeilen, g.titel) }))
       : (tabelle.gliederung?.bereiche ?? [])
           .filter((b) => b.zeilen > 0)
-          .map((b) => ({ titel: b.name, staerke: b.staerke, hinweise: hinweise(b), zeilen: schneide(b.von, b.zeilen, b.name) }));
+          .map((b) => ({ titel: b.name, staerke: b.staerke, hinweise: hinweise(b), ...inhalt(b.von, b.zeilen, b.name) }));
   const ist = (tabelle.gruppierung ?? tabelle.gliederung)?.einsatz.staerke ?? { fuehrer: 0, unterfuehrer: 0, mannschaft: 0 };
   return {
     bedingungen: bedingungen(zustand, sicht, tabelle),
@@ -136,5 +149,6 @@ export function auswahllistendaten(zustand: Zustand, sicht: Auswahlsicht): Auswa
     ist,
     zaehlung: tabelle.auswahl === undefined ? [] : projektion.auswahlTexte(tabelle.auswahl),
     eigeneSpalten: spalten,
+    eigeneSummen: summentexte(spalten, tabelle.spaltensummen?.gesamt),
   };
 }

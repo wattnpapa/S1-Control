@@ -47,4 +47,5 @@ export const GRUPPENTITEL: Readonly<Record<string, string>> = {
   LOGISTIKDATEN: "Logistik",
   KOSTENUEBERSICHT: "Kosten",
   FUNK: "Funk",
+  EIGENE: "Eigene Spalten",
 };

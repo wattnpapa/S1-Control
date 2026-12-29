@@ -8,7 +8,7 @@
  * allein. Fehlen Zeilen, sagt eine Zeile, wie viele.
  */
 
-import { kennzahlen, projektion, type Spalte, type Tabellenzeile } from "@s1/domaene";
+import { kennzahlen, projektion, type Spalte, type Summenwerte, type Tabellenzeile } from "@s1/domaene";
 
 import { Einsatzkopf, Kopfzellen, vorlauf } from "./Tabellengliederung.js";
 
@@ -22,15 +22,17 @@ export interface GruppierteZeilenEigenschaften {
     readonly mitAbschnitt: boolean;
   };
   readonly spalten: readonly Spalte[];
+  /** Die Summen der eigenen Zahlspalten über alle Gruppen. */
+  readonly summen: Summenwerte | undefined;
   readonly zeileFuer: (zeile: Tabellenzeile, tiefe: number) => React.JSX.Element;
   readonly aufGruppe: (schluessel: string) => void;
 }
 
-export function GruppierteZeilen({ gruppierung, zeilen, fenster, spalten, zeileFuer, aufGruppe }: GruppierteZeilenEigenschaften): React.JSX.Element {
+export function GruppierteZeilen({ gruppierung, zeilen, fenster, spalten, summen, zeileFuer, aufGruppe }: GruppierteZeilenEigenschaften): React.JSX.Element {
   const dazu = Number(fenster.mitAbschnitt);
   return (
     <>
-      <Einsatzkopf gliederung={gruppierung} spalten={spalten} gefiltert={fenster.gefiltert} mitAbschnitt={fenster.mitAbschnitt} />
+      <Einsatzkopf gliederung={gruppierung} spalten={spalten} summen={summen} gefiltert={fenster.gefiltert} mitAbschnitt={fenster.mitAbschnitt} />
       {gruppierung.gruppen.map((gruppe) => {
         const unter = gruppe.zugeklappt ? [] : zeilen.slice(Math.max(0, gruppe.von - fenster.von), Math.max(0, gruppe.von + gruppe.zeilen - fenster.von));
         const fehlen = gruppe.zugeklappt ? 0 : gruppe.zeilen - unter.length;
@@ -86,7 +88,7 @@ function Gruppenkopfzeile({ gruppe, spalten, dazu, aufGruppe }: Gruppenkopfzeile
         </button>
         <span className="nebenwert"> · {gruppenhinweise(gruppe).join(" · ")}</span>
       </th>
-      <Kopfzellen spalten={spalten} staerke={gruppe.staerke} />
+      <Kopfzellen spalten={spalten} staerke={gruppe.staerke} summen={gruppe.spaltensummen} />
     </tr>
   );
 }

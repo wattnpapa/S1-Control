@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import type { Ereignisentwurf } from "@s1/speicher";
 
+import { spalteAendern, spalteAnlegen, spaltenwertSetzen } from "../kontrakt/spaltenschritte.js";
 import { lagebildMit, type Lagebild } from "../kontrakt/index.js";
 import { grundlage, raeumeAuf, takteBis, werkstattMitZweiPlaetzen, type Platz } from "./pruefhilfen/werkstatt.js";
 import { CODE_VORWERT } from "../kontrakt/index.js";
@@ -66,6 +67,25 @@ describe("Vorwert-Prüfung", () => {
     const alt = String(a.dienst.zustand.einheiten["U1"]?.status.wert);
     await a.dienst.bediene(status("RUHE", alt, true));
     expect((await a.dienst.bediene(status("ANGEFORDERT", alt, true))).art).toBe("geschrieben");
+  });
+});
+
+describe("Vorwert-Prüfung an eigenen Spalten (S1-Ausbau §5)", () => {
+  it("nennt den Wert des Kollegen, wie die Zelle ihn zeigt, und schützt auch den Spaltennamen", async () => {
+    const { a, b } = await werkstattMitZweiPlaetzen();
+    await grundlage(a);
+    await a.dienst.bediene(spalteAnlegen("S1", "Belehrt", "JANEIN", 1));
+    await takteBis([a, b]);
+    const setze = (neu: boolean): PruefbarerEntwurf => ({ ...spaltenwertSetzen("U1", "S1", { vorher: null, neu }), vorwertPruefen: true }) as PruefbarerEntwurf;
+    await a.dienst.bediene(setze(true));
+    await a.dienst.bediene(spalteAendern("S1", "name", { vorher: "Belehrt", neu: "Deich-Belehrung" }));
+    await takteBis([a, b]);
+
+    const wert = await b.dienst.bediene(setze(false));
+    expect(wert).toMatchObject({ art: "abgewiesen", code: CODE_VORWERT });
+    expect("meldung" in wert ? wert.meldung : "").toContain("(neu: ja)");
+    const name = await b.dienst.bediene({ ...spalteAendern("S1", "name", { vorher: "Belehrt", neu: "Unterweisung" }), vorwertPruefen: true } as PruefbarerEntwurf);
+    expect("meldung" in name ? name.meldung : "").toContain("(neu: Deich-Belehrung)");
   });
 });
 

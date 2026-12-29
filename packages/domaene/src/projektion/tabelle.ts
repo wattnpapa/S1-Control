@@ -45,6 +45,7 @@ import {
 } from "../kennzahlen.js";
 import { funkrufnameText } from "../funkrufname.js";
 import { statusSeit } from "../statuszeit.js";
+import type { Spaltenart } from "../zug-werte.js";
 import type { Id, Staerke, Zeitpunkt } from "../werte.js";
 import type { Beobachtung, EinheitZustand, Konflikthinweis, Zustand } from "../zustand.js";
 import { abloesungDerEinheit, type Marke } from "./abloesung.js";
@@ -58,6 +59,7 @@ import { gruppiereEinheiten, type Gruppierungswahl, type Tabellengruppierung } f
 import { eingetrageneKlassen, liste } from "./qualifikation.js";
 import { rufgruppeGilt, rufgruppenAnzeige, rufgruppenAuswahl } from "./rufgruppen.js";
 import { eigeneSpalten, spaltenwerteDerEinheit, type EigeneSpalte, type Spaltenzelle } from "./spalten.js";
+import { spaltensummen, type Spaltensummen } from "./spaltensummen.js";
 import { zugangaben, type Zugangaben } from "./zug.js";
 
 // ---------------------------------------------------------------------------
@@ -79,7 +81,10 @@ export type Spaltengruppe =
   | "RESSOURCENPLANUNG"
   | "LOGISTIKDATEN"
   | "KOSTENUEBERSICHT"
-  | "FUNK";
+  | "FUNK"
+  // S1-Ausbau §5: die eigenen Spalten des Einsatzes. Sie stehen im Zustand
+  // und deshalb nicht in `SPALTENGRUPPEN` und `SPALTEN`.
+  | "EIGENE";
 
 export const SPALTENGRUPPEN: readonly Spaltengruppe[] = [
   "GRUNDDATEN",
@@ -108,7 +113,8 @@ export type Schreibweg =
   | { readonly art: "stammdaten"; readonly feld: string }
   | { readonly art: "festeArt"; readonly typ: string }
   | { readonly art: "zeitpunkt"; readonly feld: string }
-  | { readonly art: "logistik"; readonly feld: string };
+  | { readonly art: "logistik"; readonly feld: string }
+  | { readonly art: "spaltenwert"; readonly spalteId: Id; readonly spaltenart: Spaltenart };
 
 export interface Spalte {
   /** Schlüssel der Spalte und zugleich Name des Zustandsfeldes, wo es eines gibt. */
@@ -285,6 +291,8 @@ export interface Zelle {
   readonly wert: unknown;
   /** `true`, sobald ein Hinweis an diesem Feldpfad hängt (§3.8). */
   readonly umstritten: boolean;
+  /** Was der Hinweis sagt, wenn es nicht der übliche Vorher-Konflikt ist (Typ einer eigenen Spalte). */
+  readonly hinweistext?: string;
   /** Fehlt, wo das Feld nie gesetzt wurde (§3.2). */
   readonly wanduhr?: string;
 }
@@ -593,6 +601,8 @@ export interface Tabellenausschnitt {
   readonly filterauswahl?: readonly Filterauswahl[];
   /** S1-Ausbau §5: die sichtbaren eigenen Spalten in Anzeigereihenfolge; fehlt, solange es keine gibt. */
   readonly eigeneSpalten?: readonly EigeneSpalte[];
+  /** S1-Ausbau §5: Summen der eigenen Zahlspalten über alle Treffer. */
+  readonly spaltensummen?: Spaltensummen;
 }
 
 /** Alle Einheiten oder, mit `umEinheit`, nur sie, ihr Zug und ihre Teileinheiten. */
@@ -688,8 +698,19 @@ export function einheitentabelle(
     ...(gruppiert === undefined ? {} : { gruppierung: gruppiert.gruppierung }),
     ...(auswahl === undefined ? {} : { auswahl }),
     ...(optionen.mitFilterauswahl === true ? { filterauswahl: filterauswahl(index, vorFilter.filter(imStatus), bedingungen) } : {}),
-    ...(zustand.spalten === undefined ? {} : { eigeneSpalten: eigeneSpalten(zustand) }),
+    ...eigenerTeil(zustand, gruppiert === undefined ? reihe : gefiltert, gegliedert?.gliederung.bereiche),
   };
+}
+
+/** Die eigenen Spalten des Ausschnitts und ihre Summen; leer, solange es keine Spalte gibt. */
+function eigenerTeil(
+  zustand: Zustand,
+  einheiten: readonly EinheitZustand[],
+  bereiche: Tabellengliederung["bereiche"] | undefined,
+): Pick<Tabellenausschnitt, "eigeneSpalten" | "spaltensummen"> {
+  if (zustand.spalten === undefined) return {};
+  const spalten = eigeneSpalten(zustand);
+  return { eigeneSpalten: spalten, spaltensummen: spaltensummen(einheiten, spalten, bereiche) };
 }
 
 // ---------------------------------------------------------------------------

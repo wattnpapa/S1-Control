@@ -20,6 +20,16 @@
 
 import { kennzahlen } from "@s1/domaene";
 
+import {
+  anhangAlsHtml,
+  eigeneKopfzellen,
+  eigeneSummenzeilen,
+  eigeneWertzellen,
+  spaltenInDerZeile,
+  spaltenfussnote,
+  spaltenstil,
+  type Listenspalte,
+} from "./einheitenliste-spalten.js";
 import { htmlMaskieren, kopfAlsHtml, type Ausgabekopf } from "./index.js";
 import type {
   Einheitenlistenbereich,
@@ -27,7 +37,7 @@ import type {
   Einheitenlistenzeile,
 } from "./einheitenliste-daten.js";
 
-/** Die Spaltenzahl der Tabelle — Kopf, Bereichs- und Leerzeilen müssen sie teilen. */
+/** Die Zahl der festen Spalten — Kopf, Bereichs- und Leerzeilen müssen sie teilen. */
 const SPALTEN = 16;
 
 /** Wie viele Spalten vor der Stärke stehen; die Bereichskopfzeile fasst sie zusammen. */
@@ -52,7 +62,7 @@ function staerkezellen(zeile: Einheitenlistenzeile): string[] {
   return zahlen.map((zahl, i) => `        ${zelle(zahl, i === 3 ? "zahl gesamt" : "zahl")}`);
 }
 
-function einheitAlsHtml(zeile: Einheitenlistenzeile): string {
+function einheitAlsHtml(zeile: Einheitenlistenzeile, eigene: readonly Listenspalte[]): string {
   return [
     `      <tr class="einheit${zeile.klasse === "erwartet" ? " erwartet" : ""}">`,
     `        ${zelle(zeile.nr, "nr")}`,
@@ -68,6 +78,7 @@ function einheitAlsHtml(zeile: Einheitenlistenzeile): string {
     `        ${zelle(zeile.schicht)}`,
     ...staerkezellen(zeile),
     `        ${zelle(zeile.eingetroffen, "zeit")}`,
+    ...eigeneWertzellen(eigene, zeile.eigene ?? []),
     "      </tr>",
   ].join("\n");
 }
@@ -83,7 +94,7 @@ function anzahlText(anzahl: number): string {
  * sagt es in seiner Kopfzeile — sonst addiert jemand am Tisch seine Zahl zur
  * Lagekarte hinzu.
  */
-function bereichskopf(bereich: Einheitenlistenbereich): string {
+function bereichskopf(bereich: Einheitenlistenbereich, eigene: readonly Listenspalte[]): string {
   const hinweis = [
     bereich.zaehlt ? "" : " · zählt nicht in die Ist-Stärke",
     bereich.erwartet > 0 ? ` · ${kennzahlen.erwartetKurz(bereich.erwartet)}` : "",
@@ -97,16 +108,17 @@ function bereichskopf(bereich: Einheitenlistenbereich): string {
     `        ${zelle(bereich.staerke.mannschaft, "zahl")}`,
     `        ${zelle(bereich.gesamt, "zahl gesamt")}`,
     "        <td></td>",
+    ...eigeneWertzellen(eigene, bereich.eigeneSummen ?? []),
     "      </tr>",
   ].join("\n");
 }
 
-function bereichAlsHtml(bereich: Einheitenlistenbereich): string {
+function bereichAlsHtml(bereich: Einheitenlistenbereich, eigene: readonly Listenspalte[]): string {
   const zeilen =
     bereich.zeilen.length === 0
-      ? [`      <tr class="leer"><td colspan="${String(SPALTEN)}">keine Einheiten</td></tr>`]
-      : bereich.zeilen.map(einheitAlsHtml);
-  return ["    <tbody>", bereichskopf(bereich), ...zeilen, "    </tbody>"].join("\n");
+      ? [`      <tr class="leer"><td colspan="${String(SPALTEN + eigene.length)}">keine Einheiten</td></tr>`]
+      : bereich.zeilen.map((zeile) => einheitAlsHtml(zeile, eigene));
+  return ["    <tbody>", bereichskopf(bereich, eigene), ...zeilen, "    </tbody>"].join("\n");
 }
 
 function staerkeText(staerke: { fuehrer: number; unterfuehrer: number; mannschaft: number }, gesamt: number): string {
@@ -130,6 +142,7 @@ function summenAlsHtml(daten: Einheitenlistendaten): string {
     ...(daten.beendet > 0
       ? [["Beendet/Rückmarsch (nicht in den Zeilen darüber)", `${String(daten.beendet)} Einheit(en)`]]
       : []),
+    ...eigeneSummenzeilen(daten),
   ];
   return [
     '  <table class="summen">',
@@ -152,7 +165,7 @@ function fussnote(daten: Einheitenlistendaten): string {
   const klammern = daten.bereiche.some((b) => b.zeilen.some((z) => z.nichtGezaehlt !== undefined))
     ? " Zahlen in Klammern zählen beim Zug oder bei den Teileinheiten und nicht noch einmal."
     : "";
-  return `${anzahlText(daten.einheiten)} in ${String(daten.bereiche.length)} Bereichen.${beendet}${klammern}`;
+  return `${anzahlText(daten.einheiten)} in ${String(daten.bereiche.length)} Bereichen.${beendet}${klammern}${spaltenfussnote(daten)}`;
 }
 
 const KOPFZEILE = [
@@ -182,6 +195,7 @@ const KOPFZEILE = [
  * beides verträgt keinen Verweis auf eine äußere Datei.
  */
 export function einheitenlisteAlsHtml(daten: Einheitenlistendaten, kopf: Ausgabekopf): string {
+  const eigene = spaltenInDerZeile(daten);
   return [
     "<!doctype html>",
     '<html lang="de">',
@@ -190,6 +204,7 @@ export function einheitenlisteAlsHtml(daten: Einheitenlistendaten, kopf: Ausgabe
     `  <title>Einheitenliste — ${htmlMaskieren(daten.einsatzName)}</title>`,
     "  <style>",
     EINHEITENLISTE_STIL,
+    ...spaltenstil(daten),
     "  </style>",
     "</head>",
     "<body>",
@@ -199,11 +214,13 @@ export function einheitenlisteAlsHtml(daten: Einheitenlistendaten, kopf: Ausgabe
     "    <thead>",
     "      <tr>",
     ...KOPFZEILE.map((titel) => `        <th scope="col">${htmlMaskieren(titel)}</th>`),
+    ...eigeneKopfzellen(eigene),
     "      </tr>",
     "    </thead>",
-    ...daten.bereiche.map(bereichAlsHtml),
+    ...daten.bereiche.map((bereich) => bereichAlsHtml(bereich, eigene)),
     "  </table>",
     summenAlsHtml(daten),
+    ...anhangAlsHtml(daten),
     "</body>",
     "</html>",
     "",

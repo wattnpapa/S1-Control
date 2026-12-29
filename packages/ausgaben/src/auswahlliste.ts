@@ -13,6 +13,7 @@ import type { Auswahlgruppe, Auswahllistendaten, Auswahlzeile } from "./auswahll
 import { druckseiteAlsHtml, tabellenrahmen } from "./druckseite.js";
 import { htmlMaskieren, type Ausgabekopf } from "./index.js";
 import { einblattmappe, zellentext, type Ausgabespalte } from "./xlsx.js";
+import type { Zellwert } from "./xlsx-spalten.js";
 import type { Zipoptionen } from "./zip.js";
 
 const SPALTEN = ["Einheit", "Organisation", "Herkunft", "Bereich", "Zug", "Funkrufname", "Fahrzeuge", "Status", "Fü", "UFü", "He", "Gesamt", "Bemerkung"] as const;
@@ -41,9 +42,9 @@ function zeileAlsHtml(z: Auswahlzeile): string {
   ].join("")}</tr>`;
 }
 
-function gruppeAlsHtml(gruppe: Auswahlgruppe, eigene: number): string {
+function gruppeAlsHtml(gruppe: Auswahlgruppe): string {
   const kopf = `<th scope="rowgroup" colspan="${String(VOR_DER_STAERKE)}" style="text-align:left;background:#e3e3e3">${htmlMaskieren(gruppe.titel)} <small style="font-weight:400">${gruppe.hinweise.map(htmlMaskieren).join(" · ")}</small></th>`;
-  const rest = `<td colspan="${String(1 + eigene)}"></td>`;
+  const rest = ["", ...gruppe.eigeneSummen].map((summe) => td(summe, true)).join("");
   return ["    <tbody>", `      <tr style="break-after:avoid;font-weight:700">${kopf}${staerkezellen(gruppe.staerke, false).join("")}${rest}</tr>`, ...gruppe.zeilen.map(zeileAlsHtml), "    </tbody>"].join("\n");
 }
 
@@ -60,9 +61,9 @@ export function auswahllisteAlsHtml(daten: Auswahllistendaten, kopf: Ausgabekopf
   const tabelle = [
     '  <table class="liste" style="font-size:8pt">',
     `    <thead><tr>${koepfe.map((k, i) => `<th scope="col"${i < SPALTEN.length ? ' style="white-space:nowrap"' : ""}>${htmlMaskieren(k)}</th>`).join("")}</tr></thead>`,
-    ...daten.gruppen.map((g) => gruppeAlsHtml(g, daten.eigeneSpalten.length)),
+    ...daten.gruppen.map(gruppeAlsHtml),
     ...(daten.gruppen.length === 0 ? [`    <tbody><tr><td colspan="${String(koepfe.length)}">Keine Einheit erfüllt diese Bedingungen.</td></tr></tbody>`] : []),
-    `    <tfoot><tr style="font-weight:700"><th scope="row" colspan="${String(VOR_DER_STAERKE)}" style="text-align:left">${eingeschraenkt(daten) ? "Vor Ort in der Auswahl" : "Vor Ort (Ist-Stärke)"}</th>${staerkezellen(daten.ist, false).join("")}<td colspan="${String(1 + daten.eigeneSpalten.length)}"></td></tr></tfoot>`,
+    `    <tfoot><tr style="font-weight:700"><th scope="row" colspan="${String(VOR_DER_STAERKE)}" style="text-align:left">${eingeschraenkt(daten) ? "Vor Ort in der Auswahl" : "Vor Ort (Ist-Stärke)"}</th>${staerkezellen(daten.ist, false).join("")}${["", ...daten.eigeneSummen].map((summe) => td(summe, true)).join("")}</tr></tfoot>`,
     "  </table>",
   ].join("\n");
   return druckseiteAlsHtml({
@@ -84,7 +85,7 @@ export function auswahllisteAlsHtml(daten: Auswahllistendaten, kopf: Ausgabekopf
 }
 
 /** Zahlen in Klammern gibt es in der Tabellenkalkulation nicht: Die gemeldete Zahl steht in einer eigenen Spalte. */
-function xlsxZeile(z: Auswahlzeile): readonly (string | number)[] {
+function xlsxZeile(z: Auswahlzeile): readonly Zellwert[] {
   const texte = [z.gruppe, z.einheit, z.organisation, z.herkunft, z.bereich, z.zug, z.funkrufname, z.fahrzeuge, z.status].map(zellentext);
   const s = z.staerke;
   return [
@@ -95,7 +96,7 @@ function xlsxZeile(z: Auswahlzeile): readonly (string | number)[] {
     gesamt(s),
     z.nichtGezaehlt === undefined ? "" : gesamt(z.nichtGezaehlt),
     zellentext(z.bemerkung),
-    ...z.eigene.map((wert) => (typeof wert === "string" ? zellentext(wert) : wert)),
+    ...z.eigeneZellwerte,
   ];
 }
 
@@ -123,9 +124,10 @@ export function auswahllisteAlsXlsx(daten: Auswahllistendaten, optionen: Auswahl
         ...staerken.map(zahl),
         text("Gemeldet, zählt beim Zug oder bei Teileinheiten"),
         ...bemerkung.map(text),
-        ...daten.eigeneSpalten.map((s) => (s.art === "ZAHL" ? zahl(s.name) : text(s.name))),
+        ...daten.eigeneSpalten.map((s) => (s.art === "ZAHL" ? zahl(zellentext(s.name)) : text(zellentext(s.name)))),
       ],
       daten: daten.gruppen.flatMap((g) => g.zeilen.map((z) => ({ werte: xlsxZeile(z) }))),
+      eigene: daten.eigeneSpalten,
     },
     optionen,
   );

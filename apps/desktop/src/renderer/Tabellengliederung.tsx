@@ -22,7 +22,10 @@
 
 import type React from "react";
 
-import { abschnittstypTitel, kennzahlen, type Bereichskopf, type Spalte, type Staerke, type Tabellengliederung, type Tabellenzeile } from "@s1/domaene";
+import { abschnittstypTitel, kennzahlen, type Bereichskopf, type Spalte, type Spaltensummen, type Staerke, type Summenwerte, type Tabellengliederung, type Tabellenzeile } from "@s1/domaene";
+
+import { summierteSpalte } from "./EigeneSpalten.js";
+import { eigeneSummeText } from "./Spaltensummenzeile.js";
 
 export interface Gliederungswahl {
   readonly an: boolean;
@@ -85,23 +88,25 @@ export function bereichsbloecke(
  * zu sagen.
  */
 export function vorlauf(spalten: readonly Spalte[]): number {
-  const erste = spalten.findIndex((spalte) => spalte.schluessel === "staerke" || spalte.schluessel === "gesamt");
+  const erste = spalten.findIndex((spalte) => spalte.schluessel === "staerke" || spalte.schluessel === "gesamt" || summierteSpalte(spalte) !== undefined);
   return Math.max(1, erste === -1 ? spalten.length : erste);
 }
 
 interface KopfzellenEigenschaften {
   readonly spalten: readonly Spalte[];
   readonly staerke: Staerke;
+  /** Die Summen der eigenen Zahlspalten (S1-Ausbau §5). */
+  readonly summen: Summenwerte | undefined;
 }
 
-/** Die Zahlenzellen einer Kopfzeile rechts der Kopfzelle: Stärke und Gesamt. */
-export function Kopfzellen({ spalten, staerke }: KopfzellenEigenschaften): React.JSX.Element {
+/** Die Zahlenzellen einer Kopfzeile rechts der Kopfzelle: Stärke, Gesamt und eigene Zahlspalten. */
+export function Kopfzellen({ spalten, staerke, summen }: KopfzellenEigenschaften): React.JSX.Element {
   return (
     <>
       {spalten.slice(vorlauf(spalten)).map((spalte) => {
-        const zahl = spalte.schluessel === "staerke" || spalte.schluessel === "gesamt";
+        const zahl = spalte.schluessel === "staerke" || spalte.schluessel === "gesamt" || summierteSpalte(spalte) !== undefined;
         const inhalt =
-          spalte.schluessel === "staerke" ? staerkeText(staerke) : spalte.schluessel === "gesamt" ? String(summe(staerke)) : "";
+          spalte.schluessel === "staerke" ? staerkeText(staerke) : spalte.schluessel === "gesamt" ? String(summe(staerke)) : eigeneSummeText(spalte, summen);
         return (
           <td key={spalte.schluessel} className={zahl ? "zahl" : undefined}>
             {inhalt}
@@ -120,9 +125,10 @@ export function einzug(tiefe: number): React.CSSProperties {
 interface KopfzeileEigenschaften {
   readonly bereich: Bereichskopf;
   readonly spalten: readonly Spalte[];
+  readonly summen: Summenwerte | undefined;
 }
 
-function Bereichskopfzeile({ bereich, spalten }: KopfzeileEigenschaften): React.JSX.Element {
+function Bereichskopfzeile({ bereich, spalten, summen }: KopfzeileEigenschaften): React.JSX.Element {
   const mitUnterabschnitten = !gleich(bereich.staerke, bereich.summenStaerke);
   const titel = [
     abschnittstypTitel(bereich.typ),
@@ -140,7 +146,7 @@ function Bereichskopfzeile({ bereich, spalten }: KopfzeileEigenschaften): React.
         {!bereich.zaehlt && <span className="nebenwert"> · zählt nicht</span>}
         {bereich.erwartetSumme > 0 && <span className="nebenwert"> · {kennzahlen.erwartetKurz(bereich.erwartetSumme)}</span>}
       </th>
-      <Kopfzellen spalten={spalten} staerke={bereich.summenStaerke} />
+      <Kopfzellen spalten={spalten} staerke={bereich.summenStaerke} summen={summen} />
     </tr>
   );
 }
@@ -152,6 +158,7 @@ interface EinsatzkopfEigenschaften {
   readonly gefiltert: boolean;
   /** Steht vor den Spalten die Spalte Abschnitt? Nur bei freier Gruppierung. */
   readonly mitAbschnitt?: boolean;
+  readonly summen: Summenwerte | undefined;
 }
 
 /**
@@ -161,7 +168,7 @@ interface EinsatzkopfEigenschaften {
  * `kennzahlen.zaehlklasse`) und nennt daneben, was nicht darin steht: die
  * erwarteten Kräfte und alle erfassten Einheiten.
  */
-export function Einsatzkopf({ gliederung, spalten, gefiltert, mitAbschnitt = false }: EinsatzkopfEigenschaften): React.JSX.Element {
+export function Einsatzkopf({ gliederung, spalten, gefiltert, summen, mitAbschnitt = false }: EinsatzkopfEigenschaften): React.JSX.Element {
   const { einsatz } = gliederung;
   const titel = `${kennzahlen.ZAEHLREGEL_TEXT}${gefiltert ? " — hier über die gefilterten Einheiten" : ""}`;
   const erwartet = summe(einsatz.erwartet);
@@ -181,7 +188,7 @@ export function Einsatzkopf({ gliederung, spalten, gefiltert, mitAbschnitt = fal
             </span>
           )}
         </th>
-        <Kopfzellen spalten={spalten} staerke={einsatz.staerke} />
+        <Kopfzellen spalten={spalten} staerke={einsatz.staerke} summen={summen} />
       </tr>
     </tbody>
   );
@@ -192,6 +199,7 @@ export interface GegliederteZeilenEigenschaften {
   readonly zeilen: readonly Tabellenzeile[];
   readonly fenster: { readonly von: number; readonly gesamtzahl: number; readonly gefiltert: boolean };
   readonly spalten: readonly Spalte[];
+  readonly spaltensummen?: Spaltensummen | undefined;
   /** Baut die Zeile einer Einheit — die Tabelle behält Auswahl und Bearbeitung bei sich. */
   readonly zeileFuer: (zeile: Tabellenzeile, tiefe: number) => React.JSX.Element;
 }
@@ -202,14 +210,15 @@ export function GegliederteZeilen({
   zeilen,
   fenster,
   spalten,
+  spaltensummen,
   zeileFuer,
 }: GegliederteZeilenEigenschaften): React.JSX.Element {
   return (
     <>
-      <Einsatzkopf gliederung={gliederung} spalten={spalten} gefiltert={fenster.gefiltert} />
+      <Einsatzkopf gliederung={gliederung} spalten={spalten} gefiltert={fenster.gefiltert} summen={spaltensummen?.gesamt} />
       {bereichsbloecke(gliederung, zeilen, fenster).map(({ bereich, zeilen: unter }) => (
         <tbody key={bereich.abschnittId} aria-label={bereich.name}>
-          <Bereichskopfzeile bereich={bereich} spalten={spalten} />
+          <Bereichskopfzeile bereich={bereich} spalten={spalten} summen={spaltensummen?.jeBereich?.[bereich.abschnittId]} />
           {unter.map((zeile) => zeileFuer(zeile, bereich.tiefe + 1))}
         </tbody>
       ))}
