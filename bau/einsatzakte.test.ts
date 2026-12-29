@@ -12,6 +12,7 @@
  * Prüflauf wie `pruefe` — samt `zustandsHash` gegen den beim Packen.
  */
 
+import * as fsp from "node:fs/promises";
 import path from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
@@ -25,6 +26,7 @@ import {
   raeumeAuf,
   werkstattMitEinemPlatz,
 } from "../apps/desktop/src/worker/pruefhilfen/werkstatt.js";
+import { aendere, einstellung, sicherungswerkstatt } from "../apps/desktop/src/worker/pruefhilfen/sicherungswerkstatt.js";
 
 afterEach(raeumeAuf);
 
@@ -44,5 +46,38 @@ describe("Die Einsatzakte aus der Oberfläche", () => {
     const geprueft = await fuehreAus(["akte", "pruefe", ziel]);
     expect(geprueft.text).toContain("Ergebnis: in Ordnung.");
     expect(geprueft.code).toBe(0);
+  });
+});
+
+describe("Die automatische Sicherung (S1-Ausbau §7)", () => {
+  it("besteht dieselbe Prüfung, auch wenn während des Laufs weiter erfasst wird", async () => {
+    const w = await sicherungswerkstatt();
+    const a = await w.platz(1);
+    const b = await w.platz(2);
+    await grundlage(a);
+    a.dienst.sicherung.setze(einstellung(w.ziel));
+    await a.dienst.takt();
+    // Der Lauf ist angestoßen; beide Arbeitsplätze schreiben weiter auf den Share.
+    for (let runde = 0; runde < 5; runde += 1) {
+      await aendere(a, 40 + runde);
+      await a.dienst.takt();
+      await b.dienst.takt();
+    }
+    await a.dienst.sicherung.fertig();
+    w.vor(30);
+    await a.dienst.takt();
+    await a.dienst.sicherung.fertig();
+
+    const dateien = await fsp.readdir(w.ziel);
+    expect(dateien).toHaveLength(2);
+    for (const [nummer, datei] of dateien.entries()) {
+      const ziel = path.join(w.wurzel, `ausgepackt-${String(nummer)}`);
+      const importiert = await fuehreAus(["akte", "importiere", path.join(w.ziel, datei), "--ziel", ziel]);
+      expect(importiert.text).toContain("zustandsHash stimmt mit dem Export überein");
+      expect(importiert.code).toBe(0);
+      const geprueft = await fuehreAus(["akte", "pruefe", ziel]);
+      expect(geprueft.text).toContain("Ergebnis: in Ordnung.");
+      expect(geprueft.code).toBe(0);
+    }
   });
 });

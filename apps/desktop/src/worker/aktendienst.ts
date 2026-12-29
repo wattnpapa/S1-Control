@@ -182,6 +182,8 @@ import {
 import { pruefeNachricht, unbekannteNachricht } from "./nachrichtenpruefung.js";
 import { Automatikdruck, type Automatikdruckeinstellung, type Druckauftrag } from "./automatikdruck.js";
 import { ORDNER_NACHRICHTEN, vordruckDerNachricht } from "./nachrichtenvordruck.js";
+import { Sicherung } from "./sicherung.js";
+import type { Sicherungsplatz } from "./sicherungsplatz.js";
 import { Sichterstauwaechter } from "./sichterstau.js";
 import { versorgungFuerLagebild, versorgungsansicht } from "./versorgungsprojektion.js";
 import { VERSORGUNGSAUSGABEN, versorgungsausgabe, type Versorgungsausgabe } from "./versorgungsausgaben.js";
@@ -268,6 +270,8 @@ export interface AktendienstOptionen {
    * Fehlt er, gibt es nur das Ziel Verzeichnis.
    */
   readonly sendeDruck?: (auftrag: Druckauftrag) => void;
+  /** Additiv (S1-Ausbau §7): Im Prozess sichert immer nur ein Worker (`sicherungsplatz.ts`). */
+  readonly sicherungsplatz?: Sicherungsplatz | undefined;
 }
 
 /** Das leere Lagebild: was die Statuszeile zeigt, bevor irgendetwas gelesen wurde. */
@@ -434,6 +438,8 @@ export class Aktendienst {
   readonly #vorrang = new Vorrangwaechter();
   /** Druckt jede eintreffende Nachricht, wenn ein Ziel gesetzt ist (N3, Entscheidung 7). */
   readonly #automatik: Automatikdruck;
+  /** Die automatische Sicherung der Einsatzakte (S1-Ausbau §7); ohne Einstellung tut sie nichts. */
+  readonly sicherung: Sicherung;
   /** Meldet der FmZ den Stau vor dem Sichter, wenn keiner besetzt ist (Sichter P1-4). */
   readonly #sichterstau = new Sichterstauwaechter();
   /** ETB-Nummern und Rückzugsgründe, gemerkt je Lagezeiger (ETB P1-2, P1-3). */
@@ -451,6 +457,16 @@ export class Aktendienst {
       // FM P2-11, ETB P1-2: Ersatzordner statt stillem Anlegen, ETB-Nummern für Feld 20.
       ersatzOrdner: path.join(optionen.ablage.shareAusgaben, ORDNER_NACHRICHTEN),
       bezug: () => this.#tagebuchbezug(),
+    });
+    this.sicherung = new Sicherung({
+      dateisystem: optionen.dateisystem,
+      zeit: optionen.zeit,
+      einsatzordner: optionen.ablage.share,
+      einsatzId: optionen.einsatzId,
+      platz: () => clientPraefix(this.#clientId),
+      lage: () => ({ ereignisse: this.#ereignisse.length, hlc: this.#hoechsteHlc === undefined ? "" : hlcAlsText(this.#hoechsteHlc) }),
+      einheitenliste: () => this.auswertungXlsx().bytes,
+      sicherungsplatz: optionen.sicherungsplatz,
     });
     this.#takte = { ...TAKTE_VORBELEGUNG, ...optionen.takte };
     this.#clientId = optionen.clientId;
@@ -680,6 +696,8 @@ export class Aktendienst {
       this.#letzterMonitor = jetzt;
       await this.#schreibeMonitor();
     }
+    // Nur angestoßen, nicht abgewartet: Ein hängendes Ziel hält den Takt nicht auf.
+    this.sicherung.takt(jetzt);
     this.#sendeDelta();
   }
 
@@ -2184,6 +2202,7 @@ export class Aktendienst {
     const oberster = this.#stapel.oberster();
     const stammdaten = mitNachrichtenparametern(zustand, projektion.einsatzstammdaten(zustand));
     const offeneAbloesungen = projektion.offeneAbloesungen(zustand);
+    const sicherung = this.sicherung.stand();
     return {
       einsatzId: this.#o.einsatzId,
       einsatzName: alsText(zustand.einsatz?.name.wert),
@@ -2238,6 +2257,7 @@ export class Aktendienst {
       ...(this.#sitzung === undefined ? {} : { sitzung: this.#sitzung }),
       // Additiv (R2-FaBe P0-3): wer besetzt ist — FmZ, Sichter, LdF — für die Hinweise der Oberfläche.
       besetzteStellen: besetzteStellen(this.#sitzung?.stellen, this.#peers),
+      ...(sicherung === undefined ? {} : { sicherung }),
     };
   }
 

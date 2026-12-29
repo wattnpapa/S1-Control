@@ -91,6 +91,7 @@ function geraetefelder(gelesen: Einstellungen): Partial<Einstellungen> {
     ...(gelesen.tonBeiBlitz === undefined ? {} : { tonBeiBlitz: gelesen.tonBeiBlitz }),
     // N3: Blatt des Vordrucks, Merker der Vorschau, Automatikdruck.
     ...druckfelder(gelesen),
+    ...(gelesen.sicherung === undefined ? {} : { sicherung: gelesen.sicherung }),
   };
 }
 

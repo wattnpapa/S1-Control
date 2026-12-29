@@ -10,6 +10,14 @@ import { Worker } from "node:worker_threads";
 
 import type { Arbeiter, ArbeiterFabrik } from "./arbeiterhof.js";
 import type { Auftrag, Startdaten, WorkerBotschaft } from "../worker/akte-worker.js";
+import { neuerSicherungsspeicher, sicherungsplatz } from "../worker/sicherungsplatz.js";
+
+/**
+ * Wie lange auf das Ende eines Threads gewartet wird. `terminate` wartet auf
+ * laufende Dateizugriffe; hängt das Ziel der Sicherung, käme „Einsatz
+ * schließen“ sonst nie zurück. Der Thread endet dann, wenn der Zugriff endet.
+ */
+const ENDE_FRIST_MS = 5_000;
 
 /**
  * @param workerDatei absoluter Pfad des gebauten Worker-Buendels
@@ -17,8 +25,14 @@ import type { Auftrag, Startdaten, WorkerBotschaft } from "../worker/akte-worker
  *   Bau liegt die Datei neben `main.mjs`, im Test nirgends.
  */
 export function knotenArbeiterFabrik(workerDatei: string): ArbeiterFabrik {
+  const sicherungsspeicher = neuerSicherungsspeicher();
   return (start: Startdaten): Arbeiter => {
-    const worker = new Worker(workerDatei, { workerData: start });
+    const worker = new Worker(workerDatei, { workerData: { ...start, sicherungsspeicher } satisfies Startdaten });
+    // Ein Thread, der mitten in einer Sicherung endet, gibt den Platz nicht selbst frei.
+    const platz = sicherungsplatz(sicherungsspeicher, worker.threadId);
+    worker.on("exit", () => {
+      platz.gib();
+    });
     return {
       sende(auftrag: Auftrag) {
         worker.postMessage(auftrag);
@@ -42,7 +56,12 @@ export function knotenArbeiterFabrik(workerDatei: string): ArbeiterFabrik {
         });
       },
       async beende() {
-        await worker.terminate();
+        let frist: NodeJS.Timeout | undefined;
+        const abgelaufen = new Promise<void>((aufloesen) => {
+          frist = setTimeout(aufloesen, ENDE_FRIST_MS);
+        });
+        await Promise.race([worker.terminate(), abgelaufen]);
+        clearTimeout(frist);
       },
     };
   };

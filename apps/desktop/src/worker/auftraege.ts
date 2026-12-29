@@ -123,6 +123,11 @@ export async function bearbeiteAuftrag(dienst: Aktendienst, auftrag: Auftrag, st
     case "automatikdruckSetzen":
       dienst.automatikdruckSetzen(auftrag.einstellung);
       return null;
+    case "sicherungSetzen":
+      dienst.sicherung.setze(auftrag.einstellung, auftrag.reihe);
+      return null;
+    case "sicherungJetzt":
+      return dienst.sicherung.jetzt();
     case "einsatzArchivieren":
       return dienst.archiviere(auftrag.zeitpunkt);
     case "akteErzeugen":

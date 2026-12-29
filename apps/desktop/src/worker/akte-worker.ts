@@ -13,7 +13,7 @@
  * NAS nachdenkt.
  */
 
-import { parentPort, workerData } from "node:worker_threads";
+import { parentPort, threadId, workerData } from "node:worker_threads";
 import os from "node:os";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
 
@@ -24,7 +24,8 @@ import { bearbeiteAuftrag } from "./auftraege.js";
 import { uhrFuer } from "./demo/stelluhr.js";
 import { klartextFehler } from "./klartextfehler.js";
 import type { Automatikdruckeinstellung } from "./automatikdruck.js";
-import type { Entwurf, Mitteilung, Ruf } from "../kontrakt/index.js";
+import { sicherungsplatz } from "./sicherungsplatz.js";
+import type { Entwurf, Mitteilung, Ruf, Sicherungseinstellung } from "../kontrakt/index.js";
 
 /** Was der Main-Prozess dem Worker beim Start mitgibt — alles serialisierbar. */
 export interface Startdaten {
@@ -44,6 +45,8 @@ export interface Startdaten {
    * ihn nach dem Einspielen und öffnet den Einsatz mit einem gewöhnlichen.
    */
   readonly demoBeginnMs?: number;
+  /** Additiv (S1-Ausbau §7): der gemeinsame Merker, wer im Prozess gerade sichert; ihn setzt `knotenArbeiter.ts`. */
+  readonly sicherungsspeicher?: SharedArrayBuffer;
 }
 
 /** Was der Main dem Worker sagt. `nummer` ordnet Antwort und Auftrag einander zu. */
@@ -98,6 +101,9 @@ export type Auftrag =
   // Schnitt N3 (§7, Entscheidung 7): Vordruck je Nachricht und Ziel des Automatikdrucks.
   | { readonly art: "nachrichtVordruckErzeugen"; readonly nummer: number; readonly ruf: Extract<Ruf, { art: "nachrichtVordruckErzeugen" }> }
   | { readonly art: "automatikdruckSetzen"; readonly nummer: number; readonly einstellung?: Automatikdruckeinstellung }
+  // Additiv (S1-Ausbau §7): die Sicherung; ohne Einstellung aus. `reihe` nur in der Web-Schale.
+  | { readonly art: "sicherungSetzen"; readonly nummer: number; readonly einstellung?: Sicherungseinstellung; readonly reihe?: string }
+  | { readonly art: "sicherungJetzt"; readonly nummer: number }
   | { readonly art: "einsatzArchivieren"; readonly nummer: number; readonly zeitpunkt: string }
   | { readonly art: "akteErzeugen"; readonly nummer: number }
   // Additiv (Sichter P1-4, ETB P3-3): die Stelle abgeben, die Präsenz sofort ohne Stellen.
@@ -171,6 +177,7 @@ if (parentPort !== null) {
       port.postMessage({ art: "druckauftrag", akteId: start.akteId, ...auftrag } satisfies WorkerBotschaft);
     },
     ...(start.takte === undefined ? {} : { takte: start.takte }),
+    ...(start.sicherungsspeicher === undefined ? {} : { sicherungsplatz: sicherungsplatz(start.sicherungsspeicher, threadId) }),
   });
 
   /**

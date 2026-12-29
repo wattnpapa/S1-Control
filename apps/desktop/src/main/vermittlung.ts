@@ -37,6 +37,7 @@ import { zeigeAusgabe, type Schreibtisch } from "./ausgabezeiger.js";
 import { LEERER_VORDRUCK_DATEI, automatikdruckAus, druckfelder, probedruck, type Druckausgang } from "./druckausgang.js";
 import { legeDemoEinsatzAn } from "./demoanlage.js";
 import { verzeichnisPruefen } from "./druckverzeichnis.js";
+import { geltendeSicherung, mitGeltenderSicherung, sicherungsauftrag, type Sicherungsvorgabe } from "./sicherungsweg.js";
 import { liesArbeitsplatz, schreibeArbeitsplatz, type Arbeitsplatz } from "./einstellungen.js";
 import { EINSATZ_DOPPELT, gibtEsDenEinsatz, listeneintrag, ordneEinsaetze } from "./einsatzliste.js";
 import { holePaket, type Netzholer } from "./programmbezug.js";
@@ -148,6 +149,11 @@ export interface VermittlungOptionen {
    * das Verzeichnis an, und `umgebung` sagt es dem Renderer.
    */
   readonly druckausgang?: Druckausgang;
+  /**
+   * Additiv (S1-Ausbau §7): Der Dienst gibt die Sicherung vor (Web-Schale).
+   * Fehlt die Angabe, gilt die Einstellung des Arbeitsplatzes.
+   */
+  readonly sicherungsvorgabe?: Sicherungsvorgabe;
   readonly dateisystem: Dateisystem;
   /** Wo `einstellungen.json` liegt — im Profil des Benutzers. */
   readonly einstellungsdatei: string;
@@ -356,6 +362,8 @@ export class Vermittlung {
       // Additiv (FM P2-11): Gibt es das Druckverzeichnis? In beiden Schalen dieselbe Prüfung.
       case "verzeichnisPruefen":
         return verzeichnisPruefen(ruf.pfad, this.#o.dateisystem, ruf.anlegen === true);
+      case "sicherungJetzt":
+        return this.#o.hof.frage(ruf.akteId, { art: "sicherungJetzt" });
       // Additiv (Sichter P1-4, ETB P3-3): die Stelle sofort abgeben.
       case "stelleAbgeben":
         await this.#o.hof.frage(ruf.akteId, { art: "stelleAbgeben" });
@@ -396,6 +404,13 @@ export class Vermittlung {
     const einstellung = automatikdruckAus(platz, this.#o.druckausgang !== undefined);
     for (const akteId of this.#ordnerJeAkte.keys()) {
       await this.#o.hof.frage(akteId, { art: "automatikdruckSetzen", ...(einstellung === undefined ? {} : { einstellung }) });
+    }
+  }
+
+  /** Die Sicherung an jede offene Akte — nach dem Ändern der Einstellungen. */
+  async #sicherungVerteilen(platz: Arbeitsplatz): Promise<void> {
+    for (const akteId of this.#ordnerJeAkte.keys()) {
+      await this.#o.hof.frage(akteId, sicherungsauftrag(platz, this.#o.sicherungsvorgabe));
     }
   }
 
@@ -641,11 +656,13 @@ export class Vermittlung {
       dateienZeigen: this.#o.schreibtisch !== undefined,
       druckerDrucken: this.#o.druckausgang !== undefined,
       ordnerWaehlen: this.#o.druckausgang !== undefined,
+      ...(this.#o.sicherungsvorgabe === undefined ? {} : { sicherungVorgegeben: true }),
     };
   }
 
   async #einstellungen(): Promise<Einstellungen> {
     const platz = await this.arbeitsplatz();
+    const sicherung = geltendeSicherung(platz, this.#o.sicherungsvorgabe);
     return {
       sharePfad: platz.sharePfad,
       anzeigename: platz.anzeigename,
@@ -657,6 +674,7 @@ export class Vermittlung {
       ...(platz.stellenJeEinsatz === undefined ? {} : { stellenJeEinsatz: platz.stellenJeEinsatz }),
       ...(platz.tonBeiBlitz === undefined ? {} : { tonBeiBlitz: platz.tonBeiBlitz }),
       ...druckfelder(platz),
+      ...(sicherung === undefined ? {} : { sicherung }),
     };
   }
 
@@ -755,7 +773,8 @@ export class Vermittlung {
     };
   }
 
-  async #setzeEinstellungen(neu: Einstellungen): Promise<Einstellungen> {
+  async #setzeEinstellungen(gewuenscht: Einstellungen): Promise<Einstellungen> {
+    const neu = mitGeltenderSicherung(gewuenscht, this.#o.sicherungsvorgabe);
     const platz = await this.arbeitsplatz();
     // Die `clientId` wird **nicht** aus dem Renderer gesetzt. Sie ist die
     // Kennung dieses Profils (§4.1); sie von aussen aendern zu lassen hiesse,
@@ -773,6 +792,7 @@ export class Vermittlung {
     this.#arbeitsplatz = gemerkt;
     // N3: Ein geändertes Ziel gilt sofort auch in den offenen Einsätzen.
     await this.#automatikdruckVerteilen(gemerkt);
+    await this.#sicherungVerteilen(gemerkt);
     this.#o.protokolliere("info", `Einstellungen geändert: Share ${neu.sharePfad}`);
     return monitor === undefined ? neu : { ...neu, monitor };
   }
@@ -936,6 +956,9 @@ export class Vermittlung {
       // N3: das Ziel des Automatikdrucks vor dem Öffnen; die Grundlinie zieht der Worker nach der Wiederaufnahme.
       const automatik = automatikdruckAus(platz, this.#o.druckausgang !== undefined);
       if (automatik !== undefined) await this.#o.hof.frage(akteId, { art: "automatikdruckSetzen", einstellung: automatik });
+      if (geltendeSicherung(platz, this.#o.sicherungsvorgabe) !== undefined) {
+        await this.#o.hof.frage(akteId, sicherungsauftrag(platz, this.#o.sicherungsvorgabe));
+      }
       await this.#o.hof.frage(akteId, { art: "oeffne" });
     } catch (fehler) {
       // Ein Worker, der nicht oeffnen konnte, bleibt sonst als Karteileiche

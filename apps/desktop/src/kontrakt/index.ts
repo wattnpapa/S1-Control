@@ -27,6 +27,7 @@
 import { z } from "zod";
 
 import { NACHRICHTEN_SICHTEN_LISTE } from "./nachrichtenwerte.js";
+import { zSicherungseinstellung, zSicherungsstand } from "./sicherung.js";
 import type {
   Anforderungsausschnitt,
   Auswahlwert,
@@ -52,6 +53,7 @@ import type {
 } from "@s1/domaene";
 
 export { BRUECKE, KANAL_MITTEILUNG, KANAL_RUF } from "./kanaele.js";
+export * from "./sicherung.js";
 
 // ---------------------------------------------------------------------------
 // Bausteine
@@ -246,6 +248,8 @@ export const zEinstellungen = z.object({
    */
   automatikdruck: zAutomatikdruckziel.optional(),
   automatikdruckAn: z.boolean().optional(),
+  /** Additiv (S1-Ausbau §7): die automatische Sicherung der Einsatzakte; fehlt = aus. */
+  sicherung: zSicherungseinstellung.optional(),
 });
 export type Einstellungen = z.infer<typeof zEinstellungen>;
 
@@ -278,6 +282,8 @@ export const zUmgebung = z.object({
    */
   druckerDrucken: z.boolean().optional(),
   ordnerWaehlen: z.boolean().optional(),
+  /** Additiv (S1-Ausbau §7): Die Sicherung gibt der Dienst vor; die Oberfläche zeigt sie nur. */
+  sicherungVorgegeben: z.boolean().optional(),
 });
 export type Umgebung = z.infer<typeof zUmgebung>;
 
@@ -666,6 +672,8 @@ export const zLagebild = z.object({
    * Oberfläche, ob jemand die FmZ oder den Sichter besetzt.
    */
   besetzteStellen: z.array(z.string()).readonly().optional(),
+  /** Additiv (S1-Ausbau §7): Stand der automatischen Sicherung; fehlt ohne Zielordner. */
+  sicherung: zSicherungsstand.optional(),
 });
 export type Lagebild = z.infer<typeof zLagebild>;
 
@@ -1136,6 +1144,10 @@ export const zRuf = z.discriminatedUnion("art", [
   // sofort ohne Stellen und Handzeichen, mit `abgemeldet`. Der Worker tut es
   // auch selbst beim Schließen der Akte; die Web-Schale beim Verlassen der Seite.
   z.object({ art: z.literal("stelleAbgeben"), akteId: zAkteId }),
+  // Additiv (S1-Ausbau §7): „Jetzt sichern“. Die Antwort kommt sofort und sagt
+  // nur, ob ein Lauf begonnen hat; wie er ausging, steht im Lagebild. Ein
+  // hängendes Ziel ließe die Oberfläche sonst auf die Antwort warten.
+  z.object({ art: z.literal("sicherungJetzt"), akteId: zAkteId }),
   z.object({
     art: z.literal("tagebuchAnfordern"),
     akteId: zAkteId,
@@ -1308,6 +1320,8 @@ export interface Antworten {
   probedruck: Probedruckergebnis;
   verzeichnisPruefen: Verzeichnispruefung;
   stelleAbgeben: null;
+  /** Ob ein Lauf begonnen hat; `false`, wenn schon einer läuft. */
+  sicherungJetzt: boolean;
 }
 
 /**
