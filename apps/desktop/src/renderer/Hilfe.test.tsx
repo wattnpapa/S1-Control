@@ -111,7 +111,7 @@ describe("Das Hilfefenster", () => {
     }
   });
 
-  it("zeigt die sechs Störfälle mit ihren Schritten (M8.1)", () => {
+  it("zeigt die Störfälle mit ihren Schritten (M8.1)", () => {
     zeige("Störfälle");
     for (const fall of STOERFAELLE) {
       expect(screen.getByText(fall.titel), fall.kennung).toBeDefined();

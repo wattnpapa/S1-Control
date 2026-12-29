@@ -26,10 +26,10 @@ const RUHIG: Stoerfallbefund = {
   unlesbareBoegen: 0,
 };
 
-describe("Die sieben Fälle", () => {
-  it("sind sieben und haben eindeutige Kennungen", () => {
-    expect(STOERFAELLE).toHaveLength(7);
-    expect(new Set(STOERFAELLE.map((s) => s.kennung)).size).toBe(7);
+describe("Die acht Fälle", () => {
+  it("sind acht und haben eindeutige Kennungen", () => {
+    expect(STOERFAELLE).toHaveLength(8);
+    expect(new Set(STOERFAELLE.map((s) => s.kennung)).size).toBe(8);
   });
 
   it("tragen alle Felder, die die Kurzanleitung druckt", () => {
@@ -91,6 +91,7 @@ describe("Erkennung", () => {
       quarantaene: 1,
       programmpaketAbgelehnt: true,
       unlesbareBoegen: 2,
+      sicherungGescheitert: true,
     });
     expect(treffer.map((s) => s.kennung)).toEqual(
       STOERFAELLE.map((s) => s.kennung).filter((k) => k !== "NACHRICHTEN_PAPIER"),
@@ -102,6 +103,11 @@ describe("Erkennung", () => {
     expect(erkannteStoerfaelle({ ...RUHIG, shareErreichbar: false }).map((s) => s.kennung)).not.toContain(
       "NACHRICHTEN_PAPIER",
     );
+  });
+
+  it("meldet die gescheiterte Sicherung nur, wenn der Befund sie nennt", () => {
+    expect(erkannteStoerfaelle({ ...RUHIG, sicherungGescheitert: false })).toEqual([]);
+    expect(erkannteStoerfaelle({ ...RUHIG, sicherungGescheitert: true }).map((s) => s.kennung)).toEqual(["SICHERUNG_SCHEITERT"]);
   });
 
   it("meldet den Konflikthinweis, ohne ihn zum Fehler zu erklären", () => {

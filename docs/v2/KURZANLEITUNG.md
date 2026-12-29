@@ -81,7 +81,7 @@ letzten Meldungen dieser Sitzung. Alles Weitere: [BETRIEB.md](BETRIEB.md).
 
 ---
 
-# Seite 2 — Die sieben Störfälle
+# Seite 2 — Die acht Störfälle
 
 <!-- STÖRFALLMATRIX ANFANG — erzeugt, nicht von Hand ändern -->
 
@@ -186,5 +186,20 @@ Grundlage: KONZEPT-EREIGNISSE.md §5.8, EXH C159–C172
 **Nicht:** Die Nummernfolge nach dem Ausfall neu beginnen oder Nachrichten ohne die Zeiten vom Blatt eintragen. Die Zeiten auf dem Papier sind die Zeiten der Nachricht.
 
 Grundlage: KONZEPT-NACHRICHTEN.md §5, §7, Entscheidung 2
+
+### Die automatische Sicherung gelingt nicht
+
+**Woran es auffällt:** Die Statuszeile zeigt „Sicherung gestört“ mit der Zeit der letzten gelungenen Sicherung; der Grund steht in der Diagnoseansicht.
+
+**Was dahintersteckt:** Der Zielordner fehlt, ist voll oder lässt sich nicht beschreiben — meist ein abgezogener Stick. Der Einsatz selbst ist nicht betroffen.
+
+1. Weiterarbeiten: Eingaben und Abgleich laufen ohne die Sicherung.
+2. Den Grund in der Diagnoseansicht lesen und den Stick einstecken, das Netzlaufwerk verbinden oder Platz schaffen.
+3. In der Diagnoseansicht „Jetzt sichern“ drücken und nachsehen, ob die Zeit der letzten gelungenen Sicherung neu ist.
+4. Bleibt das Ziel weg: auf der Einsatzauswahl unter „Dieser Arbeitsplatz“ einen anderen Zielordner wählen. In der Web-Schale stellt ihn die Administration ein.
+
+**Nicht:** Den Zielordner auf den Share legen, auf dem der Einsatz liegt. Fällt der aus, ist die Sicherung mit weg.
+
+Grundlage: KONZEPT-S1-AUSBAU.md §7
 
 <!-- STÖRFALLMATRIX ENDE -->

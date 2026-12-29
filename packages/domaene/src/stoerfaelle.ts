@@ -1,5 +1,5 @@
 /**
- * Die Störfallmatrix (M7.3) — sieben Fälle als Daten.
+ * Die Störfallmatrix (M7.3) — acht Fälle als Daten.
  *
  * **Warum als Daten und nicht als Text in zwei Dokumenten.** Die Fälle werden
  * an zwei Stellen gebraucht: in der Diagnoseansicht, wenn jemand im Einsatz
@@ -14,7 +14,7 @@
  * dem plattformneutralen Ring zuweist. Das Messen des Befunds (Share erreichbar,
  * Uhr, Quarantäne) geschieht in Ring 3 und in der Schale; das Deuten hier.
  *
- * **Warum sieben und nicht mehr.** Die Liste ist keine Fehlersammlung, sondern
+ * **Warum acht und nicht mehr.** Die Liste ist keine Fehlersammlung, sondern
  * die Antwort auf „was tue ich jetzt“. Aufgenommen ist ein Fall, wenn er im
  * Betrieb an einem Rechner der Führungsstelle vorkommt **und** eine andere
  * Handlung verlangt als die übrigen. Ein siebter Eintrag, der auf denselben
@@ -29,7 +29,8 @@ export type Stoerfallkennung =
   | "UPDATE_ABGELEHNT"
   | "START_SCHEITERT"
   | "BOGEN_UNLESBAR"
-  | "NACHRICHTEN_PAPIER";
+  | "NACHRICHTEN_PAPIER"
+  | "SICHERUNG_SCHEITERT";
 
 /** Wie dringend gehandelt werden muss — sortiert die Ansicht, nicht mehr. */
 export type Dringlichkeit = "sofort" | "bald" | "beobachten";
@@ -65,7 +66,7 @@ export interface Stoerfall {
 export const UHR_GRENZE_MS = 2 * 60 * 1000;
 
 /**
- * Die sieben Fälle.
+ * Die acht Fälle.
  *
  * Die Reihenfolge ist die der Dringlichkeit und zugleich die der Häufigkeit:
  * Der Share fällt aus, weil ein Netzwerkkabel gezogen wird; ein Bogen ist
@@ -184,6 +185,21 @@ export const STOERFAELLE: readonly Stoerfall[] = [
     dringlichkeit: "sofort",
     quelle: "KONZEPT-NACHRICHTEN.md §5, §7, Entscheidung 2",
   },
+  {
+    kennung: "SICHERUNG_SCHEITERT",
+    titel: "Die automatische Sicherung gelingt nicht",
+    woran: "Die Statuszeile zeigt „Sicherung gestört“ mit der Zeit der letzten gelungenen Sicherung; der Grund steht in der Diagnoseansicht.",
+    ursache: "Der Zielordner fehlt, ist voll oder lässt sich nicht beschreiben — meist ein abgezogener Stick. Der Einsatz selbst ist nicht betroffen.",
+    schritte: [
+      "Weiterarbeiten: Eingaben und Abgleich laufen ohne die Sicherung.",
+      "Den Grund in der Diagnoseansicht lesen und den Stick einstecken, das Netzlaufwerk verbinden oder Platz schaffen.",
+      "In der Diagnoseansicht „Jetzt sichern“ drücken und nachsehen, ob die Zeit der letzten gelungenen Sicherung neu ist.",
+      "Bleibt das Ziel weg: auf der Einsatzauswahl unter „Dieser Arbeitsplatz“ einen anderen Zielordner wählen. In der Web-Schale stellt ihn die Administration ein.",
+    ],
+    nicht: "Den Zielordner auf den Share legen, auf dem der Einsatz liegt. Fällt der aus, ist die Sicherung mit weg.",
+    dringlichkeit: "bald",
+    quelle: "KONZEPT-S1-AUSBAU.md §7",
+  },
 ];
 
 /** Ein Störfall zu seiner Kennung — wirft nicht, weil die Liste geschlossen ist. */
@@ -210,6 +226,8 @@ export interface Stoerfallbefund {
   readonly programmpaketAbgelehnt: boolean;
   /** Ob seit dem Start ein Bogen nicht gelesen werden konnte (§5.8). */
   readonly unlesbareBoegen: number;
+  /** Additiv: ob die eingeschaltete Sicherung zuletzt nicht gelang (S1-Ausbau §7). */
+  readonly sicherungGescheitert?: boolean;
 }
 
 /**
@@ -234,5 +252,6 @@ export function erkannteStoerfaelle(befund: Stoerfallbefund): readonly Stoerfall
   if (befund.programmpaketAbgelehnt) kennungen.add("UPDATE_ABGELEHNT");
   if (befund.quarantaene > 0) kennungen.add("START_SCHEITERT");
   if (befund.unlesbareBoegen > 0) kennungen.add("BOGEN_UNLESBAR");
+  if (befund.sicherungGescheitert === true) kennungen.add("SICHERUNG_SCHEITERT");
   return STOERFAELLE.filter((s) => kennungen.has(s.kennung));
 }

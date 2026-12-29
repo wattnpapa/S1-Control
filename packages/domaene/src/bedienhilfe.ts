@@ -200,8 +200,8 @@ export const ANSICHTEN: readonly Ansichtshilfe[] = [
   {
     kennung: "diagnose",
     titel: "Diagnose",
-    wozu: "Wer sonst am Einsatz arbeitet, wie weit die Stände auseinander sind, wo die Protokolldatei liegt.",
-    zuerst: "Von oben nach unten lesen: zutreffende Störfälle, Arbeitsplätze, Pfade.",
+    wozu: "Wer sonst am Einsatz arbeitet, wie weit die Stände auseinander sind, wann zuletzt gesichert wurde, wo die Protokolldatei liegt.",
+    zuerst: "Von oben nach unten lesen: zutreffende Störfälle, Arbeitsplätze, Pfade, Sicherung.",
     ueberraschung:
       "Ein Rückstand bei einem Arbeitsplatz ist kurz nach dessen Eingabe normal. Erst ein stehender Rückstand ist eine Auskunft.",
     kuerzel: [],
