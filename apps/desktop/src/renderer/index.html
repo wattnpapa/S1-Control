@@ -1935,6 +1935,16 @@
         font-weight: 400;
         white-space: nowrap;
       }
+      .dauerzelle {
+        white-space: nowrap;
+      }
+      /* Unter dem Namen statt daneben: Die Spalte soll davon nicht breiter werden. */
+      .einheiten .zugverweis {
+        display: block;
+        overflow: hidden;
+        max-width: 26em;
+        text-overflow: ellipsis;
+      }
       .zugsumme {
         font-family: var(--mono);
       }

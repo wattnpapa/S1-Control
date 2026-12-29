@@ -76,8 +76,8 @@ function Zeitzeile({ zeile, jetzt }: { zeile: Einsatzzeitzeile; jetzt: string })
         {seit !== "" && <span className="statusdauer"> seit {seit}</span>}
       </td>
       <td>{zeitpunktText(zeile.eingetroffenAm) || "–"}</td>
-      <td className="zahl">{dauer || "–"}</td>
-      <td className="zahl" title={weg === undefined ? "„OV verlassen“ ist nicht eingetragen" : `Standort verlassen ${zeitpunktText(weg.von)}`}>
+      <td className="zahl dauerzelle">{dauer || "–"}</td>
+      <td className="zahl dauerzelle" title={weg === undefined ? "„OV verlassen“ ist nicht eingetragen" : `Standort verlassen ${zeitpunktText(weg.von)}`}>
         {weg === undefined ? "–" : minutenText(Math.floor(weg.dauerMs / 60_000))}
       </td>
       <td>

@@ -35,10 +35,15 @@ export function useMinutenuhr(): string {
   return useSyncExternalStore(abonniere, () => stand);
 }
 
-/** „5 h 20 min“ seit dem Zeitpunkt; leer ohne Zeitpunkt oder in der Zukunft. */
+/**
+ * „5 h 20 min“ seit dem Zeitpunkt; leer ohne Zeitpunkt oder in der Zukunft.
+ * Die Uhr geht bis zu eine Minute nach: Was gerade eben geschrieben wurde,
+ * liegt scheinbar in der Zukunft und gilt seit null Minuten.
+ */
 export function dauerText(seit: string | undefined, jetzt: string): string {
   if (seit === undefined) return "";
-  return minutenText(Math.floor((Date.parse(jetzt) - Date.parse(seit)) / 60_000));
+  const dauerMs = Date.parse(jetzt) - Date.parse(seit);
+  return minutenText(dauerMs < 0 && dauerMs > -TAKT_MS ? 0 : Math.floor(dauerMs / 60_000));
 }
 
 /** Eine Dauer in Minuten als „20 min“ oder „5 h 20 min“; leer, wenn sie keine ist. */
