@@ -289,6 +289,28 @@ erfinden.
 Unter der Tabelle steht, wie man eine Zelle bearbeitet (Doppelklick, Enter,
 Esc), bis an diesem Gerät die erste Zelle geschrieben ist.
 
+### Züge, Abwesenheit und eigene Spalten: was gezählt wird
+
+**Jeder Kopf zählt einmal.** Gehört eine Einheit zu einem Zug, zählt entweder
+die Stärke, die der Zug selbst gemeldet hat, oder die Summe seiner
+Teileinheiten — nie beides. Ohne Festlegung gilt die eigene Meldung des Zuges,
+sobald er eine hat. Die Teileinheiten dürfen in anderen Abschnitten stehen;
+der Zug zählt dort, wo er selbst steht. Verpflegung, Übernachtung und Kosten
+folgen derselben Regel, Fahrzeuge zählen immer. Wird der Zug entfernt, zählen
+die Teileinheiten wieder selbst.
+
+Zusammenführen und Aufteilen weist das Programm mit einem Satz ab, wenn danach
+Kräfte doppelt zählten oder aus der Lage fielen.
+
+**OV verlassen** steht unter „Spalten ▾“ in der Ressourcenplanung. Von dort
+läuft die Abwesenheit bis zur Rückführung oder bis jetzt. Fehlt die Angabe,
+bleibt die Dauer leer; aus der Eintreffzeit rät das Programm sie nicht.
+
+**Eigene Spalten** gelten für den Einsatz und damit an allen Arbeitsplätzen.
+Ihre Art (Text, Zahl, Ja/Nein, Zeitpunkt) steht nach dem Anlegen fest. Wer
+eine Spalte entfernt, blendet sie aus; die Werte sind nach dem Einblenden
+wieder da.
+
 ## Funkplan, Eingang und Anforderungen
 
 Die Fachblätter folgen demselben Muster wie die Lage: ein Hauptknopf, „⋯“

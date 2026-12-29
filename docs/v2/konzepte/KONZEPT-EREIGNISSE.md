@@ -139,7 +139,7 @@ KONZEPT-SPEICHER.md §3.1 trennt technische Ordnung (HLC) und fachliche Zeit und
 
 | Klasse | Zeiten | Prüfung |
 |---|---|---|
-| **Ist-Zeit** | `meldezeit` (`StaerkeGeaendert`), `eingetroffenAm`, `einsatzendeAm`, `rueckfuehrungAm`, `angefordertAm`, `erledigtAm`, `von` (`AuftragErfasst`), `beginn` und `ende` des Einsatzes, `zeitpunkt` beider ETB-Arten, `aufgeloestAm`, `hinzugefuegtAm`, `zeitpunkt` von `EinsatzArchiviert` (dessen `wanduhr` steht im Eintrag, §3.2) | Abweichung von der `wanduhr` desselben Ereignisses über **12 Stunden** in eine der beiden Richtungen ⇒ `meldezeitUnplausibel`. Startwert S1. Ausnahme `beginn` des Einsatzes (FOLD_VERSION 13, Audits Nachrichten Runde 2): rückwärts bis **7 Tage** ohne Hinweis, weil ein Einsatz oft Stunden nach seinem Beginn angelegt wird; nach vorn gilt S1 |
+| **Ist-Zeit** | `meldezeit` (`StaerkeGeaendert`), `eingetroffenAm`, `einsatzendeAm`, `rueckfuehrungAm`, `angefordertAm`, `erledigtAm`, `von` (`AuftragErfasst`), `beginn` und `ende` des Einsatzes, `zeitpunkt` beider ETB-Arten, `aufgeloestAm`, `hinzugefuegtAm`, `zeitpunkt` von `EinsatzArchiviert` (dessen `wanduhr` steht im Eintrag, §3.2) | Abweichung von der `wanduhr` desselben Ereignisses über **12 Stunden** in eine der beiden Richtungen ⇒ `meldezeitUnplausibel`. Startwert S1. Ausnahme `beginn` des Einsatzes (FOLD_VERSION 13, Audits Nachrichten Runde 2): rückwärts bis **7 Tage** ohne Hinweis, weil ein Einsatz oft Stunden nach seinem Beginn angelegt wird; nach vorn gilt S1. Ebenso `ovVerlassenAm` (FOLD_VERSION 19): Eine Abfahrt vom Vortag nachzutragen ist der Normalfall |
 | **Planwert** | `verfuegbarBis`, `zugesagtFuer`, `bis` (`AuftragBeendet` und `AuftragErfasst`) | Hinweis nur, wenn der Wert **vor** der Wanduhr liegt oder mehr als **90 Tage** danach. Startwert S8 |
 | **Fremdzeit** | `stand` und `empfangenAm` einer EEB-Meldung | **keine Prüfung.** Sie stammen aus einem fremden Gerät, dessen Uhr diese Führungsstelle nicht verantwortet; ein Hinweis daran wäre bei jedem zweiten Papierbogen zu sehen und damit wertlos |
 
@@ -270,6 +270,9 @@ interface EinheitZustand {
   status: Feld<string>; schicht?: Feld<string>
   eingetroffenAm?: Feld<Zeitpunkt>; verfuegbarBis?: Feld<Zeitpunkt>
   einsatzendeAm?: Feld<Zeitpunkt>; rueckfuehrungAm?: Feld<Zeitpunkt>
+  ovVerlassenAm?: Feld<Zeitpunkt>                                          // §5.10
+  uebergeordneteEinheitId?: Feld<Id>; staerkeQuelle?: Feld<string>         // §5.10
+  spaltenwerte?: { [spalteId: string]: Feld<string | number | boolean> }   // §5.10
   logistik: { [feld: string]: Feld<number> }  // Override je Feld; §5.4
   sofortbedarf?: Feld<Sofortbedarf>; psaSaetzeProTag?: Feld<number>
   abgeteiltVon?: Erstwert<{ quellEinheitId: Id; abgeteilteStaerke: Staerke
@@ -280,7 +283,10 @@ interface EinheitZustand {
   // abgeleitet:
   wirksamerAbschnittId: Id                    // §5.3.2, §5.3.3
   wirksameStaerkeRechnerisch: StaerkeRechnerisch  // §5.4.2, ungeklemmt, kann negativ sein
-  wirksameStaerke: Staerke                    // §5.4.2, je Rolle bei 0 geklemmt
+  wirksameStaerke: Staerke                    // §5.4.2, je Rolle bei 0 geklemmt; null, wenn `staerkeZaehlt` falsch ist (§5.10)
+  gemeldeteStaerke: Staerke                   // §5.10, geklemmt, auch wenn sie nicht zählt
+  wirksameUebergeordneteId?: Id; teileinheitIds: Id[]                      // §5.10
+  wirksameStaerkeQuelle: "EIGEN" | "TEILE"; staerkeZaehlt: boolean         // §5.10
   wirksamAufgegangen: boolean                 // §5.4.3, nach der Kreisauflösung
   zaehlt: boolean                             // §3.2, Absatz „Zählbarkeit"
 }
@@ -545,6 +551,7 @@ interface Konflikthinweis {
 | `unbekannterWert` | `wert: string` |
 | `wirkungslosGegenTerminalzustand` | `ereignis: EreignisId` · `grund: Wirkungslosgrund` — geschlossene Liste, je ein Wert für die sechs Stellen aus §3.12: `STORNO_NACH_EINGETROFFEN`, `ZUSAGE_NACH_ERLEDIGUNG`, `ZWEITE_ARCHIVIERUNG`, `QUELLE_BEREITS_AUFGEGANGEN`, `ZWEITE_AUFTEILUNG`, `RUECKNAHME_OHNE_PASSENDE_ARCHIVIERUNG` |
 | `nachArchivierungEingegangen` | `archivierung: EreignisId` · `betroffeneFelder: string[]` (aufsteigend) |
+| `spaltenwertPasstNicht` | `spaltenart: string` · `ereignis: EreignisId` — der Wert einer eigenen Spalte passt nicht zu ihrer Art (§5.10); er bleibt stehen (FOLD_VERSION 19) |
 | `undoTrifftFremdenStand` | `undo: EreignisId` (die Kompensation) · `original: EreignisId` (das Ereignis, das sie zurücknimmt, aus `undoOf`) · `verdraengt: EreignisId` (die fremde Änderung) · `verdraengterWert: unknown` |
 
 **Jede Liste in einem Hinweis ist sortiert**, wie §3.2 es für die Listen des Zustands verlangt und aus demselben Grund: §7.6 der Speicherschicht ordnet Objektschlüssel, nicht Listenelemente.
@@ -882,12 +889,14 @@ const EinheitGemeldet = zEinheitAnlage.extend({ einheitId: zId })
 const EinheitStammdatenGeaendert = z.object({ einheitId: zId, feld: z.enum([
   "bezeichnung","organisation","organisationName","hierarchie","ebene","fuestKennung",
   "bemerkung","teilEtikett","fuehrungskraft","erreichbarkeitOverride","taktischesZeichen",
-  "istFuehrungDesAbschnitts","standortRef","personalErfassung","einheitSchluessel"]) })
+  "istFuehrungDesAbschnitts","standortRef","personalErfassung","einheitSchluessel",
+  "uebergeordneteEinheitId","staerkeQuelle"]) })          // die letzten beiden: §5.10
 const StaerkeGeaendert  = z.object({ einheitId: zId, meldezeit: zZeitpunkt.optional() })
 const StatusGesetzt     = z.object({ einheitId: zId })
 const SchichtGesetzt    = z.object({ einheitId: zId })
 const ZeitpunktGesetzt  = z.object({ einheitId: zId,
-  feld: z.enum(["eingetroffenAm","verfuegbarBis","einsatzendeAm","rueckfuehrungAm"]) })
+  feld: z.enum(["eingetroffenAm","verfuegbarBis","einsatzendeAm","rueckfuehrungAm",
+                "ovVerlassenAm"]) })                      // §5.10
 const EinheitVerschoben = z.object({ einheitId: zId, kommentar: zText.optional() })
 const EinheitUmsortiert = z.object({ einheitId: zId })
 const EinheitArchiviert = z.object({ einheitId: zId })
@@ -1374,6 +1383,31 @@ Die eingebettete Nutzlast wird gegen das Schema von `zielTyp` geprüft, und das 
 | eine Zuordnung, Zusage, ein Zeitpunkt, ein Status war fachlich falsch | `KorrekturVon` |
 
 **T58:** `KorrekturVon` mit `zielTyp = "StaerkeGeaendert"` und höherer HLC ⇒ die korrigierte Stärke gilt, beide Zeilen im Tagebuch. **T59:** `zielTyp = "EinheitGemeldet"` ⇒ ungültig, nicht gefaltet, geführt; ebenso `zielTyp = "EinheitZusammengefuehrt"` (T151). **T60:** unbekannter `zielTyp` ⇒ ebenso.
+
+### §5.10 Züge, OV-Abwesenheit und eigene Spalten (FOLD_VERSION 19)
+
+Nachtrag aus dem S1-Ausbau (`entwurf/s1-ausbau/KONZEPT-S1-AUSBAU.md` §2, §3, §5). Alles ist additiv; eine Akte ohne diese Felder faltet zu denselben Zahlen wie vorher.
+
+| Typ | Form | Feldpfad / Wert | Klasse | Undo |
+|---|---|---|---|---|
+| `EinheitStammdatenGeaendert` | a | `einheit/<id>/uebergeordneteEinheitId` · `Id \| null` | LWW/Feld, Wirkung unten | frei |
+| `EinheitStammdatenGeaendert` | a | `einheit/<id>/staerkeQuelle` · `EIGEN`, `TEILE` (offener Bereich) `\| null` | LWW/Feld | frei |
+| `ZeitpunktGesetzt` | a | `einheit/<id>/ovVerlassenAm` · `Zeitpunkt \| null` | LWW/Feld | frei |
+| `SpalteAngelegt` | b | Anlage: `spalteId`, `name`, `art`, `reihenfolge` | additiv, §3.11 | frei → `SpalteEntfernt` |
+| `SpalteGeaendert` | a | `spalte/<id>/<feld>` · `name` oder `reihenfolge` | LWW/Feld | frei |
+| `SpalteEntfernt` | a | `spalte/<id>/entfernt` · `true` | LWW/Feld | frei → `SpalteWiederhergestellt` |
+| `SpalteWiederhergestellt` | a | `spalte/<id>/entfernt` · `false` | LWW/Feld | frei → `SpalteEntfernt` |
+| `SpaltenwertGesetzt` | a | `einheit/<id>/spaltenwerte/<spalteId>` · `string \| number \| boolean \| null` | LWW/Feld | frei |
+
+`uebergeordneteEinheitId` und `staerkeQuelle` stehen auch optional in `zEinheitAnlage`.
+
+**Zugehörigkeit.** Sie ist von der Unterstellung unabhängig. Eine Kante auf eine unbekannte, entfernte oder aufgegangene Einheit wirkt nicht und fällt vor der Zyklensuche weg. Ein Zyklus wird nach §5.3.1 gelöst: Die Kante mit der größten HLC fällt, das gemeldete Feld bleibt, `zyklusAufgeloest` nennt sie.
+
+**Jeder Kopf zählt genau einmal.** Eine Einheit zählt, wenn kein Vorfahr `EIGEN` ist und sie selbst keine Teileinheiten hat oder `EIGEN` ist. Ohne gesetzte Quelle gilt `EIGEN`, sobald eine eigene Stärke gemeldet ist, sonst `TEILE`. Eine nicht zählende Einheit hat `wirksameStaerke` null; Verpflegung, Übernachtung und Kosten sind dann ebenfalls null. `wirksameStaerkeRechnerisch` (P4) ändert sich nicht. Fahrzeuge zählen immer, die Anzahl der Einheiten zählt jede.
+
+**Rücknahme eines Status.** `StatusGesetzt.ereignisZeit` gehört zum gesetzten Status. Die Kompensation trägt deshalb nicht die Zeit des Originals, sondern die des wieder geltenden Status, solange sie am Feld noch bekannt ist; sonst keine.
+
+**Spalten.** Die Art ist nach der Anlage fest. Entfernen blendet aus und löscht keine Werte. Ein Wert, der nicht zur Art passt, wirkt und trägt `spaltenwertPasstNicht`; ein Wert ohne bekannte Spalte trägt `fremdreferenzUnbekannt`.
 
 ---
 
