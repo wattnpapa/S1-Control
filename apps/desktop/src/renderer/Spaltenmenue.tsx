@@ -9,7 +9,7 @@
  * Filterzeile (`spaltenzustand`).
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { projektion } from "@s1/domaene";
 
@@ -20,9 +20,16 @@ import { useLaden } from "./laden.js";
 import { TEXT_NUR_LESEN } from "./Maske.js";
 import type { Spaltenwahl } from "./useSpaltenwahl.js";
 
+/** Eigene Spalten stehen ganz rechts, oft außerhalb des Bildes: Nach dem Anlegen rollt die Tabelle dorthin. */
+function zeigeEigeneSpalten(): void {
+  const rahmen = document.querySelector(".einheiten .tabellenrahmen");
+  if (rahmen !== null) rahmen.scrollLeft = rahmen.scrollWidth;
+}
+
 export function Spaltenmenue({ wahl }: { readonly wahl: Spaltenwahl }): React.JSX.Element {
   const { gliederung } = wahl;
   const [maskeOffen, setzeMaskeOffen] = useState(false);
+  const angelegt = useRef(false);
   const mitEigenen = useLaden((zustand) => (zustand.tabelle?.eigeneSpalten ?? []).length > 0);
   const nurLesen = useLaden((zustand) => (zustand.lagebild?.einsatzStatus ?? "AKTIV") !== "AKTIV");
   return (
@@ -112,6 +119,7 @@ export function Spaltenmenue({ wahl }: { readonly wahl: Spaltenwahl }): React.JS
             titel="Spalten für diesen Einsatz anlegen, umbenennen, ordnen, für alle ausblenden"
             sperre={nurLesen ? TEXT_NUR_LESEN : undefined}
             aufWahl={waehle(() => {
+              angelegt.current = false;
               setzeMaskeOffen(true);
             })}
           />
@@ -126,11 +134,13 @@ export function Spaltenmenue({ wahl }: { readonly wahl: Spaltenwahl }): React.JS
         maskeOffen && (
           <EigeneSpaltenMaske
             aufAngelegt={() => {
+              angelegt.current = true;
               // Wer die Gruppe weggeschaltet hat und eine Spalte anlegt, will sie sehen.
               if (!wahl.gruppen.includes("EIGENE")) wahl.schalteGruppe("EIGENE");
             }}
             aufSchliessen={() => {
               setzeMaskeOffen(false);
+              if (angelegt.current) zeigeEigeneSpalten();
             }}
           />
         )

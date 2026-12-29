@@ -16,7 +16,7 @@ import type { Id } from "../werte.js";
 import type { EinheitZustand } from "../zustand.js";
 import { spaltensumme, type EigeneSpalte } from "./spalten.js";
 
-/** Je `spalteId` die Summe. */
+/** Je `spalteId` die Summe; fehlt, solange niemand eine Zahl gemeldet hat — das ist keine Null. */
 export type Summenwerte = { readonly [spalteId: string]: number };
 
 export interface Spaltensummen {
@@ -35,7 +35,11 @@ interface Bereichslage {
 
 function summenwerte(einheiten: readonly EinheitZustand[], zahlspalten: readonly EigeneSpalte[]): Summenwerte {
   const gezaehlt = einheiten.filter((e) => e.entfernt?.wert !== true && !e.wirksamAufgegangen);
-  return Object.fromEntries(zahlspalten.map(({ spalteId }) => [spalteId, spaltensumme(gezaehlt, spalteId)]));
+  return Object.fromEntries(
+    zahlspalten
+      .filter(({ spalteId }) => gezaehlt.some((e) => typeof e.spaltenwerte?.[spalteId]?.wert === "number"))
+      .map(({ spalteId }) => [spalteId, spaltensumme(gezaehlt, spalteId)]),
+  );
 }
 
 /** Das Ende des Teilbaums: Tiefere Bereiche stehen unmittelbar darunter. */

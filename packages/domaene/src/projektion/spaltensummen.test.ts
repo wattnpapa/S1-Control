@@ -22,6 +22,8 @@ describe("Die Summen der eigenen Zahlspalten", () => {
     expect(ausschnitt.zeilen).toHaveLength(4);
     expect(ausschnitt.spaltensummen?.gesamt).toEqual({ S: 5.3 });
     expect(ausschnitt.spaltensummen?.jeBereich).toMatchObject({ A: { S: 0.3 }, A1: { S: 0.2 }, B: { S: 5 } });
+    // Niemand hat dort etwas gemeldet: keine Null, sondern keine Angabe.
+    expect(ausschnitt.spaltensummen?.jeBereich?.["R"]).toEqual({});
   });
 
   it("rechnen über alle Treffer und nicht über den übertragenen Ausschnitt", () => {

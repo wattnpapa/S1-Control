@@ -1831,7 +1831,7 @@
       }
       .spaltenliste li {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 5.5rem auto;
+        grid-template-columns: minmax(0, 1fr) auto auto;
         align-items: center;
         gap: 4px 8px;
         padding: 6px 0;
@@ -1839,12 +1839,16 @@
       }
       .spaltenliste .spaltenname {
         display: flex;
+        flex-wrap: wrap;
         gap: 6px;
         min-width: 0;
         overflow-wrap: anywhere;
       }
+      .spaltenliste .spaltenname button {
+        flex: none;
+      }
       .spaltenliste .spaltenname input {
-        flex: 1 1 auto;
+        flex: 1 1 8rem;
         width: auto;
         min-width: 0;
         margin: 0;

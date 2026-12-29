@@ -13,10 +13,10 @@ import { summierteSpalte } from "./EigeneSpalten.js";
 
 const TITEL = "Über alle Einheiten dieser Ansicht, auch erwartete und beendete; entfernte zählen nicht.";
 
-/** Die Summe unter oder über einer Spalte; leer, wo es keine gibt. */
+/** Die Summe unter oder über einer Spalte; leer, wo es keine gibt oder niemand etwas gemeldet hat. */
 export function eigeneSummeText(spalte: Spalte, summen: Summenwerte | undefined): string {
   const spalteId = summierteSpalte(spalte);
-  return spalteId === undefined || summen === undefined ? "" : projektion.spaltenwertText("ZAHL", summen[spalteId] ?? 0);
+  return spalteId === undefined ? "" : projektion.spaltenwertText("ZAHL", summen?.[spalteId]);
 }
 
 export function Spaltensummenzeile({ spalten, summen, vorweg }: {

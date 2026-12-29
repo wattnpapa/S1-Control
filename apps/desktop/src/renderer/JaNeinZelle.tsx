@@ -51,6 +51,8 @@ export function JaNeinZelle({ zeile, spalte, fehler, sperre, aufFertig, aufAbbre
   // Der Fokus steht auf der Gruppe und auf keinem Knopf: Ein zweites Enter soll nichts schreiben.
   useEffect(() => {
     huelle.current?.focus();
+    // Die offene Zelle ist breiter als der Knopf; am rechten Rand stünde „Leeren" sonst außerhalb. jsdom kennt den Ruf nicht.
+    (huelle.current?.parentElement as Partial<HTMLElement> | null | undefined)?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }, []);
 
   function taste(ereignis: React.KeyboardEvent): void {
