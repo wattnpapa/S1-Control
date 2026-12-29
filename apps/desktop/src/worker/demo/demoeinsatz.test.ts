@@ -182,6 +182,11 @@ describe("Funktionalität: Demo-Einsatz", () => {
     expect(projektion.spaltensumme(lage, SPALTE_SANDSAECKE)).toBe(2100 + 1750 + 1100);
     expect(zeile(EH.bWe.id)?.eigeneWerte?.[SPALTE_BELEHRUNG]?.text).toBe("nein");
     expect(zeile(EH.wLe.id)?.eigeneWerte?.[SPALTE_BELEHRUNG]?.wert).toBeNull();
+    // Die Summe steht unter der Tabelle, und die Einheitenliste führt beide Spalten.
+    expect(zeilen.spaltensummen?.gesamt[SPALTE_SANDSAECKE]).toBe(4950);
+    const { html } = platz.dienst.ausgabeHtml("einheitenliste");
+    for (const kopf of ["Sandsäcke verbaut", "Deich-Belehrung"]) expect(html).toContain(`class="eigen">${kopf}</th>`);
+    expect(html).toContain('<td class="eigen"></td>');
   });
 
   it("Szenario: die Übersicht zeigt Kräfte nach Status und offene Aufträge (Stab-Review 2026-11-22)", () => {

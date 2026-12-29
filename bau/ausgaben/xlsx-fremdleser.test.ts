@@ -43,6 +43,8 @@ import {
 } from "../../packages/ausgaben/src/index.js";
 import { falteHinzu, leereFaltung, materialisiere } from "../../packages/domaene/src/fold.js";
 import { prueflageEreignisse } from "../../packages/domaene/src/pruefhilfen/pruefage.js";
+import { anlageEreignis } from "../../packages/domaene/src/pruefhilfen/ereignisbau.js";
+import { Zuglage } from "../../packages/domaene/src/pruefhilfen/zuglage.js";
 import type { Zustand } from "../../packages/domaene/src/zustand.js";
 
 const wegwerf: string[] = [];
@@ -180,6 +182,27 @@ describe("Die Auswertung in einem fremden OOXML-Leser", () => {
     const zeilen = ueberFremdenLeser(auswertungAlsXlsx(leer));
     expect(zeilen.length).toBeLessThanOrEqual(3);
     expect(zeilen[2]?.[0]).toBe("Bereich");
+  });
+});
+
+describe("Eigene Spalten in einem fremden OOXML-Leser (S1-Ausbau §5)", () => {
+  it("liest Zahl, Zeit, Wort und Formeltext, ohne die Formel zu rechnen", () => {
+    const l = new Zuglage().grundlage().einheit("E1");
+    const spalten = [
+      ["S1", "Säcke", "ZAHL", 2.5],
+      ["S2", "Belehrt", "JANEIN", false],
+      ["S3", "Rückruf", "ZEITPUNKT", "2026-09-08T12:30:00.000Z"],
+      ["S4", "=1+1", "TEXT", "=2+3"],
+    ] as const;
+    for (const [i, [spalteId, name, art, neu]] of spalten.entries()) {
+      l.nimm((h, n) => anlageEreignis(h, n, "SpalteAngelegt", { spalteId, name, art, reihenfolge: i }));
+      l.feld("SpaltenwertGesetzt", { einheitId: "E1", spalteId }, neu, null);
+    }
+    const zeilen = ueberFremdenLeser(auswertungAlsXlsx(l.falte()));
+    expect(zeilen[2]?.slice(-4)).toEqual(["Säcke", "Belehrt", "Rückruf", "=1+1"]);
+    const [saecke, belehrt, rueckruf, formel] = zeilen[3]?.slice(-4) ?? [];
+    expect(saecke).toMatch(/^2[.,]5$/);
+    expect([belehrt, rueckruf, formel]).toEqual(["nein", "08.09.2026 14:30", "=2+3"]);
   });
 });
 
