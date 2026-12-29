@@ -19,6 +19,8 @@
  * - `demoversorgung.ts` Unterbringung, Verpflegung, Sofortbedarf
  * - `demoverlauf.ts`    Anforderungen, Aufteilung, Änderungen, Tagebuch
  * - `demonachrichten.ts` die Nachrichten, `demonachrichtenweg.ts` ihr Weg durch die Stationen
+ * - `demozug.ts`       Züge mit Teileinheiten, Statuszeit, „OV verlassen“
+ * - `demospalten.ts`   eigene Spalten und ihre Werte
  * - `demokorrekturen.ts` Korrekturen und Rücknahmen
  */
 
@@ -29,9 +31,11 @@ import { funkschritte } from "./demofunk.js";
 import { korrekturschritte } from "./demokorrekturen.js";
 import { kraefteschritte } from "./demokraefte.js";
 import { nachrichtenschritte } from "./demonachrichten.js";
+import { spaltenschritte } from "./demospalten.js";
 import { abschnittsschritte, einsatzschritte, fuehrungsstellenschritte } from "./demostruktur.js";
 import { verlaufsschritte } from "./demoverlauf.js";
 import { versorgungsschritte } from "./demoversorgung.js";
+import { zugschritte } from "./demozug.js";
 import { DEMO_DAUER_MINUTEN, demozeit, type Demoschritt } from "./drehbuch.js";
 import type { Stelluhr } from "./stelluhr.js";
 
@@ -51,12 +55,14 @@ export function demoDrehbuch(einsatzId: string, beginnMs: number): Demoschritt[]
     ...abschnittsschritte(),
     ...fuehrungsstellenschritte(zeit),
     ...kraefteschritte(zeit),
+    ...zugschritte(zeit),
     ...funkschritte(einsatzId, zeit),
     ...versorgungsschritte(einsatzId, zeit),
     ...verlaufsschritte(zeit),
     ...nachrichtenschritte(einsatzId, zeit),
     ...korrekturschritte(zeit),
     ...fachlageschritte(zeit),
+    ...spaltenschritte(),
   ];
   return schritte
     .map((schritt, stelle) => ({ schritt, stelle }))
