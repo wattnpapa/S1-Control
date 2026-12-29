@@ -67,6 +67,26 @@ describe("liesWebumgebung", () => {
     expect(() => liesWebumgebung({ ...ANMELDUNG, S1_WEB_SITZUNG_H: "zwölf" })).toThrow(/S1_WEB_SITZUNG_H/);
   });
 
+  it("hat ohne Ziel keine Sicherung und liest sonst Takt, Anzahl und Excel", () => {
+    expect(liesWebumgebung(GRUND).sicherung).toEqual({});
+    expect(liesWebumgebung({ ...GRUND, S1_SICHERUNG_ZIEL: " /sicherung " }).sicherung).toEqual({
+      einstellung: { an: true, ziel: "/sicherung", taktMinuten: 30, aufbewahren: 24, excel: false },
+    });
+    expect(
+      liesWebumgebung({ ...GRUND, S1_SICHERUNG_ZIEL: "/sicherung", S1_SICHERUNG_TAKT_MIN: "5", S1_SICHERUNG_ANZAHL: "3", S1_SICHERUNG_EXCEL: "1" }).sicherung.einstellung,
+    ).toMatchObject({ taktMinuten: 5, aufbewahren: 3, excel: true });
+  });
+
+  it.each([
+    [{ S1_SICHERUNG_ZIEL: "/s", S1_SICHERUNG_TAKT_MIN: "4" }, /S1_SICHERUNG_TAKT_MIN/],
+    [{ S1_SICHERUNG_ZIEL: "/s", S1_SICHERUNG_TAKT_MIN: "10 min" }, /S1_SICHERUNG_TAKT_MIN/],
+    [{ S1_SICHERUNG_ZIEL: "/s", S1_SICHERUNG_ANZAHL: "0" }, /S1_SICHERUNG_ANZAHL/],
+    [{ S1_SICHERUNG_ZIEL: "/s", S1_SICHERUNG_EXCEL: "ja" }, /S1_SICHERUNG_EXCEL/],
+    [{ S1_SICHERUNG_TAKT_MIN: "10" }, /S1_SICHERUNG_ZIEL fehlt/],
+  ])("verweigert den Start bei unklarer Sicherung %#", (teil, meldung) => {
+    expect(() => liesWebumgebung({ ...GRUND, ...teil })).toThrow(meldung);
+  });
+
   it("verlangt den Share weiterhin", () => {
     expect(() => liesWebumgebung({})).toThrow(/S1_SHARE fehlt/);
   });

@@ -18,6 +18,13 @@
  *   S1_APP_VERSION         Programmversion fuer Praesenz und Statuszeile
  *   S1_CHROMIUM            Pfad zu Chromium fuer PDF-Ausgaben; ohne wird im PATH gesucht
  *
+ * Die automatische Sicherung (`sicherungsumgebung.ts`), ohne Ziel aus:
+ *
+ *   S1_SICHERUNG_ZIEL      Ordner fuer die Sicherungen; er muss vorhanden sein
+ *   S1_SICHERUNG_TAKT_MIN  Takt in Minuten, 5 bis 240, Vorgabe 30
+ *   S1_SICHERUNG_ANZAHL    wie viele Sicherungen je Einsatz bleiben, Vorgabe 24
+ *   S1_SICHERUNG_EXCEL     `1`: die Einheitenliste als Excel-Datei dazu
+ *
  * Fuer die Bereitstellung im Internet (ADR-006), sonst ohne Bedeutung:
  *
  *   S1_WEB_ZUGANG          `offen` (Vorgabe, Netz der Fuehrungsstelle) oder `anmeldung`
@@ -42,6 +49,8 @@ import { Arbeitsplaetze } from "./arbeitsplaetze.js";
 import { Bremse } from "./bremse.js";
 import { Webdienst } from "./dienst.js";
 import { webSchalenfabrik } from "./schale.js";
+import type { Sicherungsvorgabe } from "../main/sicherungsweg.js";
+import { liesSicherungsumgebung } from "./sicherungsumgebung.js";
 import { Sitzungen } from "./sitzungen.js";
 import { PASSWORT_MIN_LAENGE, baueZugangspruefer } from "./zugangsdaten.js";
 
@@ -68,6 +77,7 @@ export interface Webumgebung {
   readonly zugang: Zugang;
   readonly hinterProxy: boolean;
   readonly sicher: boolean;
+  readonly sicherung: Sicherungsvorgabe;
 }
 
 /** Wie oft abgelaufene Sitzungen aus der Datei fallen. */
@@ -119,6 +129,7 @@ export function liesWebumgebung(umgebung: NodeJS.ProcessEnv): Webumgebung {
     zugang: liesZugang(umgebung),
     hinterProxy: umgebung["S1_WEB_HINTER_PROXY"]?.trim() === "1",
     sicher: umgebung["S1_WEB_SICHER"]?.trim() === "1",
+    sicherung: liesSicherungsumgebung(umgebung),
   };
 }
 
@@ -182,6 +193,9 @@ async function starte(): Promise<void> {
     chromium === undefined ? "Kein Chromium gefunden (S1_CHROMIUM oder PATH): PDF-Ausgaben gehen nur als HTML." : `PDF-Ausgaben über ${chromium}.`,
   );
 
+  const s = u.sicherung.einstellung;
+  protokolliere("info", s === undefined ? "Automatische Sicherung aus (S1_SICHERUNG_ZIEL)." : `Automatische Sicherung alle ${String(s.taktMinuten)} min nach ${s.ziel}.`);
+
   const arbeitsplaetze = new Arbeitsplaetze({
     fabrik: webSchalenfabrik({
       sharePfad: u.sharePfad,
@@ -193,6 +207,7 @@ async function starte(): Promise<void> {
       protokolldatei: protokoll.datei,
       letzteMeldungen: () => protokoll.letzteMeldungen,
       netz: knotenNetzholer(),
+      sicherung: u.sicherung,
       ...(drucker === undefined ? {} : { drucker }),
     }),
     gnadenfristMs: u.gnadenfristMs,

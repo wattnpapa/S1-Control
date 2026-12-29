@@ -29,6 +29,7 @@ import { knotenDateisystem } from "@s1/speicher";
 
 import { Arbeiterhof, type ArbeiterFabrik } from "../main/arbeiterhof.js";
 import type { Netzholer } from "../main/programmbezug.js";
+import type { Sicherungsvorgabe } from "../main/sicherungsweg.js";
 import { type Drucker, Vermittlung, type Fenstersteuerung } from "../main/vermittlung.js";
 import type { Antwort, Einstellungen, Protokollzeile, Ruf } from "../kontrakt/index.js";
 import type { Arbeitsplatzschale, Schalenfabrik } from "./arbeitsplaetze.js";
@@ -49,6 +50,8 @@ export interface SchalenOptionen {
   readonly netz?: Netzholer;
   /** Additiv (2026-11-22): PDF ueber Chromium auf dem Server (`chromdrucker.ts`); fehlt es, kein PDF. */
   readonly drucker?: Drucker;
+  /** Additiv (S1-Ausbau §7): die Sicherung aus der Umgebung des Dienstes; fehlt sie, ist sie aus. */
+  readonly sicherung?: Sicherungsvorgabe;
 }
 
 /**
@@ -104,6 +107,8 @@ export function webSchalenfabrik(o: SchalenOptionen): Schalenfabrik {
       // (`chromdrucker.ts`); ohne meldet die Vermittlung je Ruf, dass PDF hier
       // nicht geht. HTML und XLSX gehen immer.
       ...(o.drucker === undefined ? {} : { drucker: o.drucker }),
+      // Immer eine Vorgabe, auch die leere: Ein Browser stellt kein Ziel ein.
+      sicherungsvorgabe: o.sicherung ?? {},
       // Kein `druckausgang` (N3): Der Automatikdruck geht hier nur in ein
       // Verzeichnis; der Vordruck je Nachricht entsteht im Worker mit jsPDF
       // und braucht keine Schale (ADR-008).
