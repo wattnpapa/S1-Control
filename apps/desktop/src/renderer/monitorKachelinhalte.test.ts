@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 
 import { BEISPIEL_JETZT, BEISPIEL_LAGEBILD } from "./pruefhilfen/versorgungsbeispiel.js";
-import { besetzungText, bytesText, iukLage, kurzliste, nachrichtenweg, offenePunkte, zahlkachel, type Kachel } from "./monitorKacheln.js";
+import { besetzungText, bytesText, iukLage, kurzliste, nachrichtenweg, offenePunkte, zahlkachel, type Kachel } from "./monitorKachelinhalte.js";
 import type { Lagebild } from "../kontrakt/index.js";
 
 function kachel(kacheln: readonly Kachel[], schluessel: string): Kachel | undefined {

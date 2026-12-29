@@ -10,7 +10,7 @@ import { afterEach, beforeEach, vi } from "vitest";
 import type { Einstellungen, MonitorAnsicht } from "../../kontrakt/index.js";
 import { Monitorbild } from "../Monitorbild.js";
 import { ANSICHT_TITEL } from "../monitorSteuerung.js";
-import { tasteDerAnsicht } from "../monitorWechsel.js";
+import { tasteDerAnsicht } from "../monitorWechselfolge.js";
 import { baueAttrappe, type Attrappe } from "./attrappe.js";
 import { monitorFunkansicht } from "./monitorfunkbeispiel.js";
 import { TICKER, WARTENDE } from "./monitorlistenbeispiel.js";

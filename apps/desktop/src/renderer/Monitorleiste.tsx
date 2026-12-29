@@ -18,7 +18,7 @@
 
 import { MONITOR_GRUPPE_DER_ANSICHT } from "../kontrakt/index.js";
 import { ANSICHT_TITEL, type Monitorsteuerung } from "./monitorSteuerung.js";
-import { GRUPPE_KURZ, GRUPPE_TITEL, ansichtenDerGruppe, belegteGruppen, modusKurz, naechsteAnsicht, naechsterModus, sichtbareAnsichten } from "./monitorWechsel.js";
+import { GRUPPE_KURZ, GRUPPE_TITEL, ansichtenDerGruppe, belegteGruppen, modusKurz, naechsteAnsicht, naechsterModus, sichtbareAnsichten } from "./monitorWechselfolge.js";
 
 export function Monitorleiste({ steuerung }: { readonly steuerung: Monitorsteuerung }): React.JSX.Element | null {
   if (!steuerung.leiste) return null;

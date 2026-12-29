@@ -4,11 +4,11 @@
  *
  * Ein Raster aus Kacheln, je eine große Zahl mit einem Wort darunter. Die
  * Schrift richtet sich nach Fenster und Kachelzahl, damit nichts abgeschnitten
- * wird (AGENTS.md §9). Was die Kacheln zeigen, steht in `monitorKacheln.ts`.
+ * wird (AGENTS.md §9). Was die Kacheln zeigen, steht in `monitorKachelinhalte.ts`.
  */
 
 import { Fuss, OhneZahlen, type Ansichtseigenschaften } from "./Monitoransichten.js";
-import { besetzungText, iukLage, nachrichtenweg, offenePunkte, type Kachel } from "./monitorKacheln.js";
+import { besetzungText, iukLage, nachrichtenweg, offenePunkte, type Kachel } from "./monitorKachelinhalte.js";
 import { schriftgroesse } from "./monitorZahlen.js";
 
 /** Spalten des Rasters: bis vier nebeneinander, darüber in zwei oder drei Reihen. */

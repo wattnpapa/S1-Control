@@ -9,7 +9,7 @@ import { monitorFunkansicht } from "./pruefhilfen/monitorfunkbeispiel.js";
 import { TICKER, WARTENDE } from "./pruefhilfen/monitorlistenbeispiel.js";
 import { BEISPIEL_STAERKETAFEL } from "./pruefhilfen/staerketafelbeispiel.js";
 import { BEISPIEL_ANSICHT } from "./pruefhilfen/versorgungsbeispiel.js";
-import { auftragszeilen, sofortbedarfssumme, sofortbedarfszeilen, stillzeilen, tickerzeilen, warteschlangenzeilen } from "./monitorListen.js";
+import { auftragszeilen, sofortbedarfssumme, sofortbedarfszeilen, stillzeilen, tickerzeilen, warteschlangenzeilen } from "./monitorListenzeilen.js";
 
 describe("Monitorlisten", () => {
   it("stellt in der Warteschlange Blitz vor Sofort vor einfach, längste Wartezeit zuerst, ohne Inhalt", () => {

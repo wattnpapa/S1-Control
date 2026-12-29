@@ -28,7 +28,7 @@ import {
   vorherigeAnsicht,
   wechselmodi,
   type Wechselmodus,
-} from "./monitorWechsel.js";
+} from "./monitorWechselfolge.js";
 
 /** Takt des Wechsels — 20 s, lang genug, um eine Zahl zu lesen. */
 export const WECHSEL_MS = 20_000;

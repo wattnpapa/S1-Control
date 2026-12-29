@@ -1,13 +1,13 @@
 /**
  * Die Listenansichten des Monitors aus dem zweiten Review-Durchgang:
  * Warteschlange und „Funk still" (FmZ), Lageticker (S2), Aufträge (S3) und
- * Sofortbedarf (S4). Die Zeilen baut `monitorListen.ts`, die Tafel
+ * Sofortbedarf (S4). Die Zeilen baut `monitorListenzeilen.ts`, die Tafel
  * `MonitorListentafel.tsx`.
  */
 
 import { Listentafel } from "./MonitorListentafel.js";
 import type { Ansichtseigenschaften } from "./Monitoransichten.js";
-import { auftragszeilen, sofortbedarfssumme, sofortbedarfszeilen, stillzeilen, tickerzeilen, warteschlangenzeilen } from "./monitorListen.js";
+import { auftragszeilen, sofortbedarfssumme, sofortbedarfszeilen, stillzeilen, tickerzeilen, warteschlangenzeilen } from "./monitorListenzeilen.js";
 
 /** FmZ — jede wartende Nachricht ohne Inhalt: Blitz vor Sofort, längste Wartezeit zuerst. */
 export function MonitorWarteschlange(e: Ansichtseigenschaften): React.JSX.Element {

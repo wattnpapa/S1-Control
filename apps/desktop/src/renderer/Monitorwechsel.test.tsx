@@ -7,7 +7,7 @@ import { act, fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { ANSICHT_TITEL, WECHSEL_MS } from "./monitorSteuerung.js";
-import { GRUPPE_TITEL, ansichtenDerGruppe, belegteGruppen, modusKurz, naechsteAnsicht, naechsterModus, tasteDerAnsicht, vorherigeAnsicht, wechselmodi } from "./monitorWechsel.js";
+import { GRUPPE_TITEL, ansichtenDerGruppe, belegteGruppen, modusKurz, naechsteAnsicht, naechsterModus, tasteDerAnsicht, vorherigeAnsicht, wechselmodi } from "./monitorWechselfolge.js";
 import { GRUND, bildname, gemerkt, monitorUmgebung, taste, umgebung, zeichne, zeige } from "./pruefhilfen/monitorbildhilfen.js";
 
 monitorUmgebung();

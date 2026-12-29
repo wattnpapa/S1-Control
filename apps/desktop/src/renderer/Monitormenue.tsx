@@ -12,7 +12,7 @@
  */
 
 import { ANSICHT_TITEL, type Monitorsteuerung } from "./monitorSteuerung.js";
-import { GRUPPE_TITEL, ansichtenDerGruppe, belegteGruppen, tasteDerAnsicht, wechselmodi, type Wechselmodus } from "./monitorWechsel.js";
+import { GRUPPE_TITEL, ansichtenDerGruppe, belegteGruppen, tasteDerAnsicht, wechselmodi, type Wechselmodus } from "./monitorWechselfolge.js";
 
 /** So hoch wird das Menü im Feldbild (größere Knöpfe); weiter unten geöffnet, rutscht es hoch. */
 const MENUEHOEHE = 900;

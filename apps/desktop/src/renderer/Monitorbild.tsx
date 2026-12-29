@@ -33,7 +33,7 @@ import { Monitormenue } from "./Monitormenue.js";
 import { Verbindungswarnung } from "./Monitorwarnung.js";
 import { taktischeZeit } from "./formate.js";
 import { ANSICHT_TITEL, useMonitorsteuerung } from "./monitorSteuerung.js";
-import { modusKurz, naechsteAnsicht } from "./monitorWechsel.js";
+import { modusKurz, naechsteAnsicht } from "./monitorWechselfolge.js";
 import { useMonitordaten } from "./useMonitordaten.js";
 import type { Verbindungsstatus } from "./verbindung.js";
 import type { Lagebild, MonitorAnsicht } from "../kontrakt/index.js";

@@ -13,7 +13,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { Monitorbild } from "./Monitorbild.js";
 import { ANSICHT_TITEL, LEISTE_MS, WECHSEL_MS, ansichtAusTaste } from "./monitorSteuerung.js";
-import { ansichtenDerGruppe, naechsteAnsicht, tasteDerAnsicht, vorherigeAnsicht } from "./monitorWechsel.js";
+import { ansichtenDerGruppe, naechsteAnsicht, tasteDerAnsicht, vorherigeAnsicht } from "./monitorWechselfolge.js";
 import { GRUND, bildname, gemerkt, monitorUmgebung, taste, umgebung, zeichne, zeige } from "./pruefhilfen/monitorbildhilfen.js";
 import { BEISPIEL_JETZT, BEISPIEL_LAGEBILD } from "./pruefhilfen/versorgungsbeispiel.js";
 import { MONITOR_ANSICHTEN, MONITOR_GRUPPE_DER_ANSICHT } from "../kontrakt/index.js";

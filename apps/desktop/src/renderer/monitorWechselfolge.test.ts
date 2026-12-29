@@ -14,7 +14,7 @@ import {
   sichtbareAnsichten,
   vorherigeAnsicht,
   wechselmodi,
-} from "./monitorWechsel.js";
+} from "./monitorWechselfolge.js";
 
 describe("Gruppen und Wechsel des Monitors", () => {
   it("kennt die Ansichten je Sachgebiet in Tastenreihenfolge", () => {
