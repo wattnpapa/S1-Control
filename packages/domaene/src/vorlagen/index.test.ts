@@ -39,7 +39,9 @@ describe("Vorlagenkatalog", () => {
       expect(eintrag.sollStaerkeAnnahme, eintrag.id).toBe(true);
       expect(eintrag.traeger?.[0], eintrag.id).toBe(eintrag.organisation);
     }
-    for (const eintrag of vorlagenAus("THW_STAN")) expect(eintrag.sollStaerkeAnnahme).toBeUndefined();
+    // Beim THW nur der OV-Stab: Die StAN OV liegt dem Vokabular nicht vor, seine Zahl ist dort gesetzt.
+    const annahmen = vorlagenAus("THW_STAN").filter((eintrag) => eintrag.sollStaerkeAnnahme === true);
+    expect(annahmen.map((eintrag) => eintrag.id)).toEqual(["thw-ov-stab"]);
   });
 
   it("summiert einen Fachzug aus seinem Block", () => {

@@ -20,6 +20,16 @@ import type { Organisation, Staerke, TaktischeEbene } from "../ereignis.js";
 export const VORLAGENKATALOGE = ["THW_STAN", "FEUERWEHR", "KATS_STAN_NDS"] as const;
 export type Vorlagenkatalog = (typeof VORLAGENKATALOGE)[number];
 
+export interface Vorlagenfahrzeug {
+  readonly typ: string;
+  readonly anzahl: number;
+  /**
+   * Die Fahrzeug-Kennzahlen des Funkrufnamens (zweite Zahl), eine je Fahrzeug.
+   * Fehlt bei Anhaengern und allem, was keine Funkstelle ist.
+   */
+  readonly kennzahlen?: readonly number[];
+}
+
 /** Zieldatenmodell §3.2, `EinheitVorlage`. */
 export interface EinheitVorlage {
   readonly id: string;
@@ -44,7 +54,16 @@ export interface EinheitVorlage {
    * Grundgliederung (KatS Nds). Die Maske nennt sie dann „Annahme“.
    */
   readonly sollStaerkeAnnahme?: boolean;
-  readonly fahrzeuge: readonly { readonly typ: string; readonly anzahl: number }[];
+  readonly fahrzeuge: readonly Vorlagenfahrzeug[];
   /** Zug → seine Trupps und Gruppen (in der Excel die Zugbloecke). */
   readonly teilVon?: string;
+  /**
+   * Nur an einer Zugvorlage: die Kennungen ihrer Teilvorlagen in der
+   * Reihenfolge der Gliederung. Eine Vorlage, die der Zug mehrfach fuehrt
+   * (zwei Loeschgruppen), steht mehrfach da. Gelesen wird die Liste ueber
+   * `teilvorlagen()`.
+   */
+  readonly teile?: readonly string[];
+  /** Nur THW: der Code des Einheitstyps im geteilten Vokabular (`THW_EINHEITSTYPEN`). */
+  readonly einheitstyp?: number;
 }

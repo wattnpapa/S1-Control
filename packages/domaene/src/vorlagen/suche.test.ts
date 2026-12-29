@@ -33,7 +33,8 @@ describe("Vorlagensuche", () => {
     it("stellt das genaue Kürzel vor Teiltreffer in einem anderen Wort", () => {
       const treffer = ids("TZ");
       expect(treffer[0]).toBe("thw-tz");
-      expect(treffer.indexOf("thw-lastkraftwagen-1-5-t-nutzlast-mit-ladekran-780-knm")).toBeGreaterThan(1);
+      // „Einsatzstellensicherung“ enthält „tz“ nur mitten im Wort.
+      expect(treffer.indexOf("thw-tr-ess")).toBeGreaterThan(treffer.indexOf("thw-ztr-tz"));
     });
 
     it("stellt „LG“ vor „LGr“ und die Vorlage mit Sollstärke vor die ohne", () => {
