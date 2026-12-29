@@ -24,11 +24,12 @@
  * Konflikthinweis erst möglich.
  */
 
-import type { EinheitVorlage, Organisation, Spalte, Staerke, Stammdatenfeld, Tabellenzeile } from "@s1/domaene";
+import type { EinheitVorlage, Organisation, Spalte, Spaltenart, Spaltenwert, Staerke, Stammdatenfeld, Tabellenzeile } from "@s1/domaene";
 import { anzeigezoneWandzeit, projektion, zeitpunktAusWandzeit } from "@s1/domaene";
 
 import { STATUS_VORBELEGUNG, einheitsanlage } from "./einheitsanlage.js";
 import type { Entwurf } from "./index.js";
+import { spaltenwertAus, spaltenwertSetzen } from "./spaltenschritte.js";
 
 // Der Vorbelegungsstatus gehört der Anlage; Aufteilen setzt ihn ebenfalls.
 export { STATUS_VORBELEGUNG };
@@ -60,6 +61,8 @@ export function inlineEntwurf(
       return { typ: "LogistikGesetzt", nutzlast: { einheitId, feld: weg.feld }, ...rahmen };
     case "festeArt":
       return { typ: weg.typ, nutzlast: { einheitId }, ...rahmen };
+    case "spaltenwert":
+      return spaltenwertSetzen(einheitId, weg.spalteId, { vorher: vorher as Spaltenwert, neu: neu as Spaltenwert });
   }
 }
 
@@ -75,6 +78,7 @@ export function inlineEntwurf(
 export function eingabeAlsWert(spalte: Spalte, eingabe: string): unknown {
   const geputzt = eingabe.trim();
   if (geputzt === "") return null;
+  if (spalte.schreibt?.art === "spaltenwert") return eigenerWert(spalte.schreibt.spaltenart, geputzt);
   if (spalte.art === "zahl") {
     const zahl = Number.parseInt(geputzt, 10);
     return Number.isNaN(zahl) ? null : zahl;
@@ -85,6 +89,13 @@ export function eingabeAlsWert(spalte: Spalte, eingabe: string): unknown {
   if (spalte.art === "staerke") return staerkeAusEingabe(geputzt) ?? UNGUELTIGE_EINGABE;
   if (spalte.art === "zeitpunkt") return zeitpunktAusEingabe(geputzt) ?? UNGUELTIGE_EINGABE;
   return geputzt;
+}
+
+/** Der Wert einer eigenen Spalte: Zahlen auch mit Komma, Zeiten wie in jedem Zeitfeld (S1-Ausbau §5). */
+function eigenerWert(art: Spaltenart, eingabe: string): unknown {
+  const text = art === "ZEITPUNKT" ? zeitpunktAusEingabe(eingabe) : eingabe;
+  const wert = text === undefined ? undefined : spaltenwertAus(art, text);
+  return wert === undefined ? UNGUELTIGE_EINGABE : wert;
 }
 
 /**

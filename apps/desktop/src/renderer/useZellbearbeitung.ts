@@ -16,6 +16,7 @@ import { useCallback, useState } from "react";
 
 import type { Spalte, Tabellenzeile } from "@s1/domaene";
 
+import { eigeneArt } from "./EigeneSpalten.js";
 import { UNGUELTIGE_EINGABE, eingabeAlsWert, inlineEntwurf } from "../kontrakt/bedienschritte.js";
 import { hinweisAusErgebnis } from "./Anlegeversuch.js";
 import { VORWERT_WAHL, istVorwertKonflikt, mitVorwertpruefung, useEditorbasis } from "./Editorbasis.js";
@@ -41,9 +42,15 @@ export interface Zellbearbeitung {
 }
 
 function regelText(spalte: Spalte): string {
+  if (eigeneArt(spalte) === "ZAHL") return "Zahl ohne Tausenderpunkt, z. B. 1500 oder 1,5";
   return spalte.art === "staerke"
     ? "Stärke als Fü/UFü/He, z. B. 0/1/8"
     : "Zeit als TT.MM.JJJJ HH:MM, „29.10. 14:30“ oder „14:30“ (heute)";
+}
+
+/** Die Wahl nach einem Vorwert-Konflikt; Ja/Nein kennt kein Enter. */
+function konfliktwahl(spalte: Spalte): string {
+  return eigeneArt(spalte) === "JANEIN" ? "Noch einmal J oder N übernimmt Ihren Wert trotzdem, Esc verwirft." : VORWERT_WAHL;
 }
 
 /**
@@ -108,7 +115,7 @@ export function useZellbearbeitung(fremd: Fremdsperren, aufGeschrieben?: () => v
       // zweites Enter gilt dann dem neu geladenen Wert und übernimmt bewusst.
       basis.vergiss(schluessel);
       void laden.frischeAnsichten();
-      setzeFehler(`${hinweisAusErgebnis(ergebnis) ?? ""} ${VORWERT_WAHL}`.trim());
+      setzeFehler(`${hinweisAusErgebnis(ergebnis) ?? ""} ${konfliktwahl(spalte)}`.trim());
       return;
     }
     const hinweis = hinweisAusErgebnis(ergebnis);

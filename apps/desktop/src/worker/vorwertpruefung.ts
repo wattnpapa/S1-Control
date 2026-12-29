@@ -20,7 +20,7 @@
  * Konflikt, auch wenn die Anzeige ihm noch hinterherläuft.
  */
 
-import { KATALOG, type Katalogeintrag, type Zustand } from "@s1/domaene";
+import { KATALOG, projektion, type Katalogeintrag, type Zustand } from "@s1/domaene";
 import type { Ereignisentwurf } from "@s1/speicher";
 
 import { CODE_VORWERT, type Bedienergebnis } from "../kontrakt/index.js";
@@ -42,6 +42,8 @@ const SAMMLUNGEN: Readonly<Record<string, keyof Zustand>> = {
   // die Sichtung, die ihr Laufzettel sah; ein anderer Sichter dazwischen wird
   // nicht still überschrieben. Die Sammlung fehlt, solange es keine Nachricht gibt.
   nachricht: "nachrichten",
+  // S1-Ausbau §5: Name und Reihenfolge einer eigenen Spalte.
+  spalte: "spalten",
 };
 
 interface Beobachtet {
@@ -118,6 +120,14 @@ export function werttext(wert: unknown): string {
   return String(wert);
 }
 
+/** Der geltende Wert, wie die Zelle ihn zeigt: in einer eigenen Spalte „ja", „1,5" oder die Ortszeit. */
+function geltendAlsText(zustand: Zustand, entwurf: PruefbarerEntwurf, wert: unknown): string {
+  if (entwurf.typ !== "SpaltenwertGesetzt") return werttext(wert);
+  const spalteId = (entwurf.nutzlast as { spalteId?: unknown }).spalteId;
+  const spalte = projektion.eigeneSpalten(zustand, { mitEntfernten: true }).find((s) => s.spalteId === spalteId);
+  return projektion.spaltenwertText(spalte?.art ?? "TEXT", wert) || "leer";
+}
+
 export interface Vorwertumfeld {
   readonly eigeneClientId: string;
   /** Anzeigename des Arbeitsplatzes zu einer Client-Kennung, falls bekannt. */
@@ -137,7 +147,7 @@ export function pruefeVorwert(
   const wer = umfeld.nameVon(jetzt.clientId) ?? "einem anderen Arbeitsplatz";
   return {
     art: "abgewiesen",
-    meldung: `Wurde inzwischen von ${wer} geändert (neu: ${werttext(jetzt.wert)}). Neu laden?`,
+    meldung: `Wurde inzwischen von ${wer} geändert (neu: ${geltendAlsText(zustand, entwurf, jetzt.wert)}). Neu laden?`,
     code: CODE_VORWERT,
     dauerhafterHinweis: false,
   };

@@ -50,8 +50,12 @@ export function spaltenwertAus(art: Spaltenart, eingabe: string): Spaltenwert | 
   const text = eingabe.trim();
   if (text === "") return null;
   if (art === "ZAHL") {
-    // „1,5" und „1.5" gelten; Tausenderpunkte nicht, sie wären mehrdeutig.
-    return /^-?\d+([.,]\d+)?$/.test(text) ? Number(text.replace(",", ".")) : undefined;
+    // „1,5" und „1.5" gelten; Tausenderpunkte nicht: „1.500" heißt hier
+    // eintausendfünfhundert, gelesen würde anderthalb.
+    if (!/^-?\d+(,\d+|\.\d{1,2})?$/.test(text)) return undefined;
+    // Jenseits davon rechnet JavaScript ungenau, und „1e+21" liest niemand als Zahl.
+    const zahl = Number(text.replace(",", "."));
+    return Math.abs(zahl) <= Number.MAX_SAFE_INTEGER ? zahl : undefined;
   }
   if (art === "JANEIN") {
     const klein = text.toLocaleLowerCase("de-DE");

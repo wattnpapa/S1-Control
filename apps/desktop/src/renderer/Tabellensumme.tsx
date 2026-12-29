@@ -9,7 +9,9 @@
  * Ohne Filter ist die erste Zeile die Zahl des Kopfbands.
  */
 
-import { kennzahlen, type Spalte, type Staerke, type Tabellenzeile } from "@s1/domaene";
+import { kennzahlen, type Spalte, type Staerke, type Summenwerte, type Tabellenzeile } from "@s1/domaene";
+
+import { Spaltensummenzeile } from "./Spaltensummenzeile.js";
 
 const NULL: Staerke = { fuehrer: 0, unterfuehrer: 0, mannschaft: 0 };
 
@@ -57,6 +59,8 @@ interface Zeilenwerte {
 interface Eigenschaften {
   readonly zeilen: readonly Tabellenzeile[];
   readonly spalten: readonly Spalte[];
+  /** Die Summen der eigenen Zahlspalten über alle Treffer (S1-Ausbau §5). */
+  readonly spaltensummen?: Summenwerte | undefined;
   /** Zeigt die Tabelle nur einen Ausschnitt des Einsatzes? */
   readonly ausschnitt: boolean;
   /** Steht vor den Spalten die Spalte Abschnitt? Nur in der flachen Gesamtliste. */
@@ -85,7 +89,7 @@ function Summenzeile({ werte, breite }: { werte: Zeilenwerte; breite: number }):
   );
 }
 
-export function Tabellensumme({ zeilen, spalten, ausschnitt, mitAbschnitt = true }: Eigenschaften): React.JSX.Element {
+export function Tabellensumme({ zeilen, spalten, spaltensummen, ausschnitt, mitAbschnitt = true }: Eigenschaften): React.JSX.Element {
   const summen = tabellensummen(zeilen);
   const breite = spalten.length + (mitAbschnitt ? 1 : 0);
   const zusatz = ausschnitt ? " (Ausschnitt)" : "";
@@ -123,6 +127,7 @@ export function Tabellensumme({ zeilen, spalten, ausschnitt, mitAbschnitt = true
           }}
         />
       )}
+      <Spaltensummenzeile spalten={spalten} summen={spaltensummen} vorweg={mitAbschnitt ? 1 : 0} />
     </tfoot>
   );
 }

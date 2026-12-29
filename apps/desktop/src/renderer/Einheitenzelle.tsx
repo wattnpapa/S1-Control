@@ -12,13 +12,16 @@
  * Statuswechsel auslösen.
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import { statusTon, spaltenwertTitel, zeitpunktText, type Spalte, type Tabellenzeile } from "@s1/domaene";
 
 import { Auswahlblatt } from "./Auswahlblatt.js";
+import { eigeneArt } from "./EigeneSpalten.js";
+import { JaNeinKnopf, JaNeinZelle } from "./JaNeinZelle.js";
 import { TEXT_NUR_LESEN } from "./Maske.js";
 import { Zellmarken } from "./Ressourcenmarken.js";
+import { useEinmalig } from "./useEinmalig.js";
 import type { Zustandswahl } from "../kontrakt/index.js";
 
 /** Zahlenspalten stehen rechts: Wer Stärken vergleicht, liest Spalten. */
@@ -57,6 +60,7 @@ export function Zelle(eigenschaften: ZelleEigenschaften): React.JSX.Element {
   const zelle = zeile.zellen[spalte.schluessel];
   if (zelle === undefined) return <td />;
   if (bearbeitet && spalte.schreibt !== undefined && eigenschaften.gesperrt !== true) {
+    if (eigeneArt(spalte) === "JANEIN") return <JaNeinZelle {...eigenschaften} />;
     const start = spalte.art === "auswahl" ? (typeof zelle.wert === "string" ? zelle.wert : "") : zelle.text;
     return spalte.art === "auswahl" ? (
       <Auswahlzelle {...eigenschaften} start={start} />
@@ -67,43 +71,12 @@ export function Zelle(eigenschaften: ZelleEigenschaften): React.JSX.Element {
   return <Anzeigezelle {...eigenschaften} />;
 }
 
-/** Das Fenster, in dem ein Auslöser läuft: ein zweiter (Doppelklick, Enter+Blur) wird ignoriert. */
-function useEinmalig(aufFertig: (eingabe: string) => void | Promise<void>): {
-  readonly laeuft: boolean;
-  readonly fertig: (eingabe: string) => void;
-} {
-  const sofort = useRef(false);
-  const lebt = useRef(true);
-  const [laeuft, setzeLaeuft] = useState(false);
-  useEffect(() => {
-    lebt.current = true;
-    return () => {
-      lebt.current = false;
-    };
-  }, []);
-  const fertig = useCallback(
-    (eingabe: string): void => {
-      if (sofort.current) return;
-      const folge = aufFertig(eingabe);
-      if (!(folge instanceof Promise)) return;
-      sofort.current = true;
-      setzeLaeuft(true);
-      void folge.finally(() => {
-        sofort.current = false;
-        if (lebt.current) setzeLaeuft(false);
-      });
-    },
-    [aufFertig],
-  );
-  return { laeuft, fertig };
-}
-
 function Anzeigezelle({ zeile, spalte, gesperrt, aufBearbeiten, werteliste, einzug, vermerk }: ZelleEigenschaften): React.JSX.Element {
   const zelle = zeile.zellen[spalte.schluessel];
   if (zelle === undefined) return <td />;
   const titel = zelle.umstritten
-    ? "An diesem Feld hängt ein Konflikthinweis: Ein anderer Arbeitsplatz hat es zuletzt anders gesehen (§3.8)."
-    : (zelle.wanduhr ?? "");
+    ? (zelle.hinweistext ?? "An diesem Feld hängt ein Konflikthinweis: Ein anderer Arbeitsplatz hat es zuletzt anders gesehen (§3.8).")
+    : [spalte.gruppe === "EIGENE" ? zelle.text : "", zelle.wanduhr ?? ""].filter((teil) => teil !== "").join("\n");
   const schreibbar = spalte.schreibt !== undefined;
   const gesperrtHier = schreibbar && gesperrt === true;
   const ton = statusTon(typeof zelle.wert === "string" ? zelle.wert : "");
@@ -115,6 +88,7 @@ function Anzeigezelle({ zeile, spalte, gesperrt, aufBearbeiten, werteliste, einz
         istZahl(spalte) ? "zahl" : "",
         spalte.schluessel === "bezeichnung" ? "namensspalte" : "",
         spalte.schluessel === "status" ? "statusspalte" : "",
+        spalte.gruppe === "EIGENE" ? "eigen" : "",
       ]
         .filter((klasse) => klasse !== "")
         .join(" ")}
@@ -147,6 +121,8 @@ function Anzeigezelle({ zeile, spalte, gesperrt, aufBearbeiten, werteliste, einz
         ) : (
           <span className={`marke-zustand ${ton}`}>{zelle.text}</span>
         )
+      ) : eigeneArt(spalte) === "JANEIN" ? (
+        <JaNeinKnopf text={zelle.text} kopf={spalte.kopf} gesperrt={gesperrtHier} aufBearbeiten={aufBearbeiten} />
       ) : spalte.schluessel === "letzterKontakt" ? null : (
         // „Letzter Kontakt" steht nur als Marke (`Zellmarken`): Ihr Text ist derselbe, mit Alter ab der Schwelle.
         zelle.text

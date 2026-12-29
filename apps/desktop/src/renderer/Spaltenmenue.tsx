@@ -9,14 +9,22 @@
  * Filterzeile (`spaltenzustand`).
  */
 
+import { useState } from "react";
+
 import { projektion } from "@s1/domaene";
 
 import { EINZELN_SCHALTBAR, GRUPPENTITEL } from "./Einheitenspalten.js";
+import { EigeneSpaltenMaske } from "./EigeneSpaltenMaske.js";
 import { Klappmenue, Menueeintrag, Menuehaken } from "./Klappmenue.js";
+import { useLaden } from "./laden.js";
+import { TEXT_NUR_LESEN } from "./Maske.js";
 import type { Spaltenwahl } from "./useSpaltenwahl.js";
 
 export function Spaltenmenue({ wahl }: { readonly wahl: Spaltenwahl }): React.JSX.Element {
   const { gliederung } = wahl;
+  const [maskeOffen, setzeMaskeOffen] = useState(false);
+  const mitEigenen = useLaden((zustand) => (zustand.tabelle?.eigeneSpalten ?? []).length > 0);
+  const nurLesen = useLaden((zustand) => (zustand.lagebild?.einsatzStatus ?? "AKTIV") !== "AKTIV");
   return (
     <Klappmenue
       huelle="spaltenmenue rechts"
@@ -26,7 +34,7 @@ export function Spaltenmenue({ wahl }: { readonly wahl: Spaltenwahl }): React.JS
             Spalten <span aria-hidden="true">▾</span>
           </>
         ),
-        titel: "Spaltengruppen, Gliederung nach Bereich, Stillgelegte",
+        titel: "Spaltengruppen, eigene Spalten, Gliederung nach Bereich, Stillgelegte",
       }}
       menue={{ beschriftung: "Spalten", id: "spaltenmenue" }}
       inhalt={(waehle) => (
@@ -47,6 +55,16 @@ export function Spaltenmenue({ wahl }: { readonly wahl: Spaltenwahl }): React.JS
               }}
             />
           ))}
+          {mitEigenen && (
+            <Menuehaken
+              text={GRUPPENTITEL["EIGENE"] ?? "Eigene Spalten"}
+              an={wahl.gruppen.includes("EIGENE")}
+              titel="Nur an diesem Arbeitsplatz ein- und ausblenden"
+              aufWahl={() => {
+                wahl.schalteGruppe("EIGENE");
+              }}
+            />
+          )}
           {wahl.gruppen.includes("GRUNDDATEN") && (
             <>
               <span className="titel" role="presentation">
@@ -90,12 +108,33 @@ export function Spaltenmenue({ wahl }: { readonly wahl: Spaltenwahl }): React.JS
           />
           <hr />
           <Menueeintrag
+            text="Eigene Spalten …"
+            titel="Spalten für diesen Einsatz anlegen, umbenennen, ordnen, für alle ausblenden"
+            sperre={nurLesen ? TEXT_NUR_LESEN : undefined}
+            aufWahl={waehle(() => {
+              setzeMaskeOffen(true);
+            })}
+          />
+          <Menueeintrag
             text="Spalten zurücksetzen"
             titel="Grunddaten ohne Zusatzspalten und Stärke, Gliederung wie vorgegeben, ohne Stillgelegte"
             aufWahl={waehle(wahl.setzeZurueck)}
           />
         </>
       )}
+      dazu={
+        maskeOffen && (
+          <EigeneSpaltenMaske
+            aufAngelegt={() => {
+              // Wer die Gruppe weggeschaltet hat und eine Spalte anlegt, will sie sehen.
+              if (!wahl.gruppen.includes("EIGENE")) wahl.schalteGruppe("EIGENE");
+            }}
+            aufSchliessen={() => {
+              setzeMaskeOffen(false);
+            }}
+          />
+        )
+      }
     />
   );
 }

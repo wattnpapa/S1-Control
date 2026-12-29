@@ -243,6 +243,8 @@ export type {
   Fachlagezeile,
   EigeneSpalte,
   Spaltenzelle,
+  Spaltensummen,
+  Summenwerte,
   Zugangaben,
   Zugwahl,
   Statusspalte,
