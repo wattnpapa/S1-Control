@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import { projektion } from "../../domaene/src/index.js";
-import { staerke } from "../../domaene/src/pruefhilfen/ereignisbau.js";
+import { anlageEreignis, staerke } from "../../domaene/src/pruefhilfen/ereignisbau.js";
 import { Zuglage } from "../../domaene/src/pruefhilfen/zuglage.js";
 
 import { auswahllistendaten } from "./auswahlliste-daten.js";
@@ -63,6 +63,26 @@ describe("Die Auswahlliste", () => {
     const html = auswahllisteAlsHtml(daten, KOPF);
     expect(html).not.toContain(projektion.TEILMENGE_TEXT);
     expect(html).toContain("Vor Ort (Ist-Stärke)");
+  });
+
+  it("summiert eigene Zahlspalten je Gruppe und lässt eigene Zeitpunkte in der XLSX Zeiten bleiben", () => {
+    const zustand = new Zuglage()
+      .grundlage()
+      .einheit("F", staerke(0, 1, 5), { bezeichnung: "Löschstaffel", organisation: "FEUERWEHR" })
+      .einheit("G", staerke(0, 1, 5), { bezeichnung: "Löschgruppe", organisation: "FEUERWEHR" })
+      .einheit("T", staerke(0, 2, 7), { bezeichnung: "Bergungsgruppe" })
+      .nimm((h, n) => anlageEreignis(h, n, "SpalteAngelegt", { spalteId: "S", name: "Pumpen", art: "ZAHL", reihenfolge: 1 }))
+      .nimm((h, n) => anlageEreignis(h, n, "SpalteAngelegt", { spalteId: "Z", name: "Belehrt am", art: "ZEITPUNKT", reihenfolge: 2 }))
+      .feld("SpaltenwertGesetzt", { einheitId: "F", spalteId: "S" }, 4)
+      .feld("SpaltenwertGesetzt", { einheitId: "G", spalteId: "S" }, 2)
+      .feld("SpaltenwertGesetzt", { einheitId: "G", spalteId: "Z" }, "2026-09-08T10:00:00.000Z")
+      .falte();
+    const daten = auswahllistendaten(zustand, { gruppierung: { nach: "organisation" } });
+    expect(daten.gruppen.map((g) => [g.titel, g.eigeneSummen])).toEqual([["Feuerwehr", ["6", ""]], ["THW", ["", ""]]]);
+    expect(daten.eigeneSummen).toEqual(["6", ""]);
+    const mappe = auswahllisteAlsXlsx(daten, { einsatzName: "Übung", stand: "Stand: heute", zeitpunkt: new Date(0) });
+    expect(liesZip(mappe).map((e) => e.pfad)).toContain("xl/styles.xml");
+    expect(blatt(mappe)).toMatch(/s="1"[^>]*><v>46273/u);
   });
 
   it("sagt, wenn nichts zutrifft", () => {

@@ -25,7 +25,7 @@ const gesamt = (s: Staerke): number => s.fuehrer + s.unterfuehrer + s.mannschaft
 
 function td(inhalt: string | number, zahl = false): string {
   const text = typeof inhalt === "number" ? String(inhalt).replace(".", ",") : htmlMaskieren(inhalt).replace(/\n/g, "<br />");
-  return zahl ? `<td style="text-align:right">${text}</td>` : `<td>${text}</td>`;
+  return zahl ? `<td style="text-align:right;white-space:nowrap">${text}</td>` : `<td>${text}</td>`;
 }
 
 function staerkezellen(s: Staerke, klammern: boolean): readonly string[] {
@@ -60,7 +60,7 @@ export function auswahllisteAlsHtml(daten: Auswahllistendaten, kopf: Ausgabekopf
   const koepfe = [...SPALTEN, ...daten.eigeneSpalten.map((s) => s.name)];
   const tabelle = [
     '  <table class="liste" style="font-size:8pt">',
-    `    <thead><tr>${koepfe.map((k, i) => `<th scope="col"${i < SPALTEN.length ? ' style="white-space:nowrap"' : ""}>${htmlMaskieren(k)}</th>`).join("")}</tr></thead>`,
+    `    <thead><tr>${koepfe.map((k, i) => `<th scope="col"${i < SPALTEN.length ? ` style="white-space:nowrap${k === "Zug" ? ";min-width:18mm" : ""}"` : ""}>${htmlMaskieren(k)}</th>`).join("")}</tr></thead>`,
     ...daten.gruppen.map(gruppeAlsHtml),
     ...(daten.gruppen.length === 0 ? [`    <tbody><tr><td colspan="${String(koepfe.length)}">Keine Einheit erfüllt diese Bedingungen.</td></tr></tbody>`] : []),
     `    <tfoot><tr style="font-weight:700"><th scope="row" colspan="${String(VOR_DER_STAERKE)}" style="text-align:left">${eingeschraenkt(daten) ? "Vor Ort in der Auswahl" : "Vor Ort (Ist-Stärke)"}</th>${staerkezellen(daten.ist, false).join("")}${["", ...daten.eigeneSummen].map((summe) => td(summe, true)).join("")}</tr></tfoot>`,
@@ -74,7 +74,7 @@ export function auswahllisteAlsHtml(daten: Auswahllistendaten, kopf: Ausgabekopf
       `  <h2>Einheiten nach Auswahl, gruppiert nach ${htmlMaskieren(daten.gruppiertNach)}</h2>`,
       ...(eingeschraenkt(daten)
         ? [
-            `  <p style="border:0.6mm solid #000;padding:1.5mm;margin:0 0 2mm"><strong>${htmlMaskieren(projektion.TEILMENGE_TEXT)}.</strong><br />${daten.bedingungen.map(htmlMaskieren).join("<br />und ")}</p>`,
+            `  <p style="border:0.6mm solid #000;padding:1.5mm;margin:0 0 2mm;font-size:9pt"><strong>${htmlMaskieren(projektion.TEILMENGE_TEXT)}.</strong><br />${daten.bedingungen.map(htmlMaskieren).join("<br />und ")}</p>`,
             `  <p class="hinweis">${daten.zaehlung.map(htmlMaskieren).join("<br />")}</p>`,
           ]
         : []),

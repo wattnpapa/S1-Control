@@ -155,6 +155,14 @@ describe("Die Gruppierung", () => {
     expect(zeigt("Löschstaffel")).toBe(true);
   });
 
+  it("trägt je Gruppe die Summe eigener Zahlspalten; ohne Meldung bleibt sie leer", async () => {
+    gruppiere(/^Organisation/u);
+    const summe = async (name: string): Promise<string | null | undefined> => (await screen.findByRole("button", { name })).closest("tr")?.lastElementChild?.textContent;
+    expect(screen.getAllByRole("columnheader").some((k) => k.textContent === "Pumpen")).toBe(true);
+    expect(await summe("Feuerwehr")).toBe("4");
+    expect(await summe("THW")).toBe("");
+  });
+
   it("gruppiert nach einer eigenen Spalte und kehrt zum Bereich zurück", async () => {
     gruppiere(/^Pumpen/u);
     await waitFor(() => {
