@@ -25,7 +25,7 @@
  */
 
 import type { EinheitVorlage, Organisation, Spalte, Staerke, Stammdatenfeld, Tabellenzeile } from "@s1/domaene";
-import { anzeigezoneWandzeit, zeitpunktAusWandzeit } from "@s1/domaene";
+import { anzeigezoneWandzeit, projektion, zeitpunktAusWandzeit } from "@s1/domaene";
 
 import { STATUS_VORBELEGUNG, einheitsanlage } from "./einheitsanlage.js";
 import type { Entwurf } from "./index.js";
@@ -281,9 +281,13 @@ export function aufteilung(auftrag: Aufteilung): Entwurf {
         status: STATUS_VORBELEGUNG,
         reihenfolge: auftrag.reihenfolge,
         istFuehrungDesAbschnitts: false,
+        // Aus einer Teileinheit abgeteilt heißt weiter im selben Zug (S1-Ausbau §3);
+        // zählt der Zug selbst, zählten die Köpfe sonst ein zweites Mal.
+        ...(auftrag.quelle.uebergeordnet === undefined ? {} : { uebergeordneteEinheitId: auftrag.quelle.uebergeordnet.id }),
       },
       abgeteilteStaerke: auftrag.abgeteilteStaerke,
-      gesehen: auftrag.quelle.staerke,
+      // Die gemeldete Stärke: Zählt die Einheit beim Zug, ist die wirksame null.
+      gesehen: projektion.gemeldeteStaerkeDerZeile(auftrag.quelle),
       uebernommeneFahrzeuge: (auftrag.fahrzeugIds ?? []).map((fahrzeugId) => ({
         fahrzeugId,
         gesehenEinheitId: auftrag.quelle.einheitId,
@@ -313,7 +317,7 @@ export function zusammenfuehrung(zielEinheitId: string, quellen: readonly Tabell
     typ: "EinheitZusammengefuehrt",
     nutzlast: {
       zielEinheitId,
-      quellen: quellen.map((zeile) => ({ einheitId: zeile.einheitId, gesehen: zeile.staerke })),
+      quellen: quellen.map((zeile) => ({ einheitId: zeile.einheitId, gesehen: projektion.gemeldeteStaerkeDerZeile(zeile) })),
     },
   };
 }

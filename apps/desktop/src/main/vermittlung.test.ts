@@ -442,6 +442,8 @@ describe("Jeder Ansichtsruf erreicht den Aktendienst", () => {
       { art: "kostenAnfordern", akteId },
       { art: "funkplanAnfordern", akteId },
       { art: "staerketafelAnfordern", akteId },
+      { art: "zugAnfordern", akteId, einheitIds: ["gibt-es-nicht"] },
+      { art: "spaltenAnfordern", akteId },
       { art: "anforderungenAnfordern", akteId },
       { art: "fuestAnfordern", akteId },
       { art: "eingangskorbAnfordern", akteId },

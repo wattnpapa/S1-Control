@@ -1,0 +1,32 @@
+/** Die Ansichten zu Zügen und eigenen Spalten (S1-Ausbau §3, §5) — neben `aktendienst.ts`, das längst zu groß ist. */
+
+import { projektion, type EinheitZustand, type Zustand } from "@s1/domaene";
+
+import type { Spaltenansicht, Zugansicht, Zugteil } from "../kontrakt/index.js";
+
+type Lagezeiger = Zugansicht["lageZeiger"];
+
+function text(wert: unknown): string | undefined {
+  return typeof wert === "string" && wert !== "" ? wert : undefined;
+}
+
+function zugteil(einheit: EinheitZustand): Zugteil {
+  const stand = {
+    abschnittId: text(einheit.wirksamerAbschnittId),
+    status: text(einheit.status.wert),
+    schicht: text(einheit.schicht?.wert),
+    eingetroffenAm: text(einheit.eingetroffenAm?.wert),
+    ovVerlassenAm: text(einheit.ovVerlassenAm?.wert),
+  };
+  const gesetzt = Object.fromEntries(Object.entries(stand).filter(([, wert]) => wert !== undefined));
+  return { einheitId: einheit.id, name: text(einheit.bezeichnung.wert) ?? einheit.id, ...gesetzt };
+}
+
+export function zugansicht(zustand: Zustand, lageZeiger: Lagezeiger, einheitIds: readonly string[]): Zugansicht {
+  const teileinheiten = Object.fromEntries(einheitIds.map((id) => [id, projektion.alleTeileinheiten(zustand, id).map(zugteil)]));
+  return { lageZeiger, zuege: projektion.moeglicheZuege(zustand, einheitIds), teileinheiten };
+}
+
+export function spaltenansicht(zustand: Zustand, lageZeiger: Lagezeiger): Spaltenansicht {
+  return { lageZeiger, spalten: projektion.eigeneSpalten(zustand, { mitEntfernten: true }) };
+}

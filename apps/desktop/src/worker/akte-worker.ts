@@ -65,6 +65,8 @@ export type Auftrag =
   | { readonly art: "staerketafelAnfordern"; readonly nummer: number; readonly ruf: Extract<Ruf, { art: "staerketafelAnfordern" }> }
   | { readonly art: "stabsuebersichtAnfordern"; readonly nummer: number; readonly ruf: Extract<Ruf, { art: "stabsuebersichtAnfordern" }> }
   | { readonly art: "fachlageAnfordern"; readonly nummer: number; readonly ruf: Extract<Ruf, { art: "fachlageAnfordern" }> }
+  | { readonly art: "zugAnfordern"; readonly nummer: number; readonly ruf: Extract<Ruf, { art: "zugAnfordern" }> }
+  | { readonly art: "spaltenAnfordern"; readonly nummer: number; readonly ruf: Extract<Ruf, { art: "spaltenAnfordern" }> }
   | { readonly art: "anforderungenAnfordern"; readonly nummer: number; readonly ruf: Extract<Ruf, { art: "anforderungenAnfordern" }> }
   | { readonly art: "fuestAnfordern"; readonly nummer: number; readonly ruf: Extract<Ruf, { art: "fuestAnfordern" }> }
   | { readonly art: "eingangskorbAnfordern"; readonly nummer: number; readonly ruf: Extract<Ruf, { art: "eingangskorbAnfordern" }> }

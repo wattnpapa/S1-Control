@@ -16,7 +16,7 @@
  * Eine reine Funktion ohne DOM, damit die Regel ohne Maske prüfbar ist.
  */
 
-import { ORGANISATIONEN, TAKTISCHE_EBENEN, type Organisation, type TaktischeEbene, type Tabellenzeile } from "@s1/domaene";
+import { ORGANISATIONEN, TAKTISCHE_EBENEN, projektion, type Organisation, type TaktischeEbene, type Tabellenzeile } from "@s1/domaene";
 
 import type { Staerkeeingabe } from "./Maskenfelder.js";
 
@@ -78,22 +78,23 @@ function alsEbene(wert: string): TaktischeEbene | "" {
 /**
  * Die Vorbelegung aus einer Tabellenzeile.
  *
- * Die Stärke ist die angezeigte (wirksame) — das ist die Zahl, die der
+ * Die Stärke ist die angezeigte (gemeldete) — das ist die Zahl, die der
  * Bediener in der Zeile sieht und kopieren will. Ein unbekannter Wert in
  * Organisation oder Ebene bleibt leer und muss gewählt werden, statt still
  * auf etwas Falsches zu fallen.
  */
 export function kopieVorbelegung(zeile: Tabellenzeile, vorhandene: readonly string[]): Anlagevorbelegung {
   const bezeichnung = zellwert(zeile, "bezeichnung") || zeile.anzeige;
+  const staerke = projektion.gemeldeteStaerkeDerZeile(zeile);
   return {
     quelle: zeile.anzeige,
     bezeichnung: kopierteBezeichnung(bezeichnung, vorhandene),
     organisation: alsOrganisation(zellwert(zeile, "organisation")),
     ebene: alsEbene(zellwert(zeile, "ebene")),
     staerke: {
-      fuehrer: String(zeile.staerke.fuehrer),
-      unterfuehrer: String(zeile.staerke.unterfuehrer),
-      mannschaft: String(zeile.staerke.mannschaft),
+      fuehrer: String(staerke.fuehrer),
+      unterfuehrer: String(staerke.unterfuehrer),
+      mannschaft: String(staerke.mannschaft),
     },
     herkunft: zeile.herkunftName ?? "",
     abschnittId: zeile.abschnittId,

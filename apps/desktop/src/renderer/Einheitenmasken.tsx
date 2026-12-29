@@ -21,7 +21,7 @@
 
 import { useEffect, useState } from "react";
 
-import { aufteilungPruefen, type Tabellenzeile } from "@s1/domaene";
+import { aufteilungPruefen, projektion, type Tabellenzeile } from "@s1/domaene";
 
 import { AbloesungAnfordern } from "./AbloesungAnfordern.js";
 import { EinheitAnlegen } from "./EinheitAnlegen.js";
@@ -196,7 +196,7 @@ export function Einheitenmasken({
     const staerkeGueltig = Object.values(staerke).every(istStaerkeEingabe);
     // Dieselbe Regel und derselbe Wortlaut wie im Worker (`aufteilungPruefen`):
     // Mehr Abzug als vorhanden sperrt schon hier, statt erst beim Übernehmen abzuweisen.
-    const befund = staerkeGueltig && summe > 0 ? aufteilungPruefen(erste.staerke, abgeteilt) : undefined;
+    const befund = staerkeGueltig && summe > 0 ? aufteilungPruefen(projektion.gemeldeteStaerkeDerZeile(erste), abgeteilt) : undefined;
     const zuViel = befund !== undefined && !befund.ok ? befund.meldung : undefined;
     const aufteilGrund =
       bezeichnung.trim().length === 0
@@ -246,7 +246,7 @@ export function Einheitenmasken({
           </p>
         )}
         <p className="hinweistext">
-          Abgezogen werden {summe} von {String(erste.gesamt)}. Die Wirkung ist relativ: Der
+          Abgezogen werden {summe} von {String(gemeldeteKoepfe(erste))}. Die Wirkung ist relativ: Der
           Abzug steht an der neuen Einheit, nicht als neue Gesamtzahl an der Quelle — zwei
           gleichzeitige Aufteilungen derselben Einheit gehen so beide auf.
         </p>
@@ -279,7 +279,7 @@ export function Einheitenmasken({
             <option value="">— bitte wählen —</option>
             {gewaehlte.map((zeile) => (
               <option key={zeile.einheitId} value={zeile.einheitId}>
-                {zeile.anzeige} ({String(zeile.gesamt)})
+                {zeile.anzeige} ({String(gemeldeteKoepfe(zeile))})
               </option>
             ))}
           </select>
@@ -293,7 +293,7 @@ export function Einheitenmasken({
         <ul className="hinweistext">
           {quellen.map((zeile) => (
             <li key={zeile.einheitId}>
-              geht auf: {zeile.anzeige} ({String(zeile.gesamt)})
+              geht auf: {zeile.anzeige} ({String(gemeldeteKoepfe(zeile))})
             </li>
           ))}
         </ul>
@@ -315,8 +315,7 @@ export function Einheitenmasken({
         }}
       >
         <p className="hinweistext" data-testid="entfernen-betrifft">
-          Betrifft: „{erste.anzeige}“, Stärke {erste.staerke.fuehrer}/{erste.staerke.unterfuehrer}/
-          {erste.staerke.mannschaft} ({String(erste.gesamt)} Kräfte).
+          Betrifft: „{erste.anzeige}“, Stärke {gemeldeteZahlen(erste)} ({String(gemeldeteKoepfe(erste))} Kräfte).
         </p>
         <label>
           Grund (Pflicht)
@@ -338,6 +337,17 @@ export function Einheitenmasken({
   }
 
   return null;
+}
+
+/** Die gemeldete Stärke der Zeile: Die wirksame ist null, wenn die Köpfe beim Zug zählen (S1-Ausbau §3). */
+function gemeldeteZahlen(zeile: Tabellenzeile): string {
+  const s = projektion.gemeldeteStaerkeDerZeile(zeile);
+  return `${String(s.fuehrer)}/${String(s.unterfuehrer)}/${String(s.mannschaft)}`;
+}
+
+function gemeldeteKoepfe(zeile: Tabellenzeile): number {
+  const s = projektion.gemeldeteStaerkeDerZeile(zeile);
+  return s.fuehrer + s.unterfuehrer + s.mannschaft;
 }
 
 function text(wert: unknown): string | undefined {
