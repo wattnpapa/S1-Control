@@ -20,7 +20,8 @@ import { einsatzsumme, type Einsatzsumme } from "./gliederung.js";
 import type { Merkmalwert } from "./qualifikation.js";
 import { eigeneSpalten } from "./spalten.js";
 import { spaltensummen, type Summenwerte } from "./spaltensummen.js";
-import { alleTeileinheiten } from "./zug.js";
+import { ordneZuege, type Zugordnung } from "./zugordnung.js";
+import { zugwarnungenBei, type Zugwarnung } from "./zugwarnung.js";
 
 export interface Gruppierungswahl {
   readonly nach: Gruppenmerkmal;
@@ -44,6 +45,8 @@ export interface Gruppenkopf {
   readonly erwartet: number;
   readonly beendet: number;
   readonly nichtGezaehlt: NichtGezaehlt;
+  /** Züge, deretwegen Köpfe dieser Gruppe in der Ist-Stärke fehlen. */
+  readonly zugwarnungen: readonly Zugwarnung[];
   /** Personen und Fahrzeuge der Filterbedingungen in dieser Gruppe. */
   readonly zahlen: readonly Merkmalzahl[];
   /** Summen der eigenen Zahlenspalten; fehlt, solange es keine solche Spalte gibt. */
@@ -60,9 +63,8 @@ export interface Tabellengruppierung {
   readonly einsatz: Einsatzsumme;
 }
 
-export interface GruppierteEinheiten {
-  /** Die Einheiten der aufgeklappten Gruppen in Anzeigereihenfolge. */
-  readonly einheiten: readonly EinheitZustand[];
+/** Die Einheiten der aufgeklappten Gruppen in Anzeigereihenfolge, Teileinheiten unter ihrem Zug. */
+export interface GruppierteEinheiten extends Zugordnung {
   readonly gruppierung: Tabellengruppierung;
 }
 
@@ -92,13 +94,6 @@ function vergleich(nach: Gruppenmerkmal): (a: Merkmalwert, b: Merkmalwert) => nu
   return ordnung;
 }
 
-/** Der Zug zuerst, dann seine Teileinheiten in der Ordnung der Gliederung. */
-function zugordnung(index: Einheitenindex, gruppe: Gruppe): readonly EinheitZustand[] {
-  if (gruppe.wert === OHNE_ANGABE) return gruppe.mitglieder;
-  const stelle = new Map([gruppe.wert, ...alleTeileinheiten(index.zustand, gruppe.wert).map((e) => e.id)].map((id, i) => [id, i]));
-  return [...gruppe.mitglieder].sort((a, b) => (stelle.get(a.id) ?? Infinity) - (stelle.get(b.id) ?? Infinity));
-}
-
 function koepfe(s: Staerke): number {
   return s.fuehrer + s.unterfuehrer + s.mannschaft;
 }
@@ -118,12 +113,13 @@ function kopf(index: Einheitenindex, gruppe: Gruppe, von: number, umfeld: Gruppi
     erwartet: koepfe(stand.erwartet),
     beendet: koepfe(stand.beendet),
     nichtGezaehlt: nichtGezaehlt(index, gruppe.mitglieder),
+    zugwarnungen: zugwarnungenBei(index.zustand, gruppe.mitglieder),
     zahlen: merkmalzahlen(index, gruppe.mitglieder, bedingungen, texte),
     ...(zahlspalten.length === 0 ? {} : { spaltensummen: spaltensummen(gruppe.mitglieder, zahlspalten).gesamt }),
   };
 }
 
-/** Gruppiert die gefilterten, sortierten Einheiten; innerhalb einer Gruppe bleibt die Sortierung erhalten. */
+/** Gruppiert die gefilterten, sortierten Einheiten; innerhalb einer Gruppe bleibt die Sortierung erhalten, Teileinheiten rücken unter ihren Zug. */
 export function gruppiereEinheiten(
   index: Einheitenindex,
   einheiten: readonly EinheitZustand[],
@@ -138,14 +134,20 @@ export function gruppiereEinheiten(
     else gruppe.mitglieder.push(einheit);
   }
   const sichtbar: EinheitZustand[] = [];
+  const tiefe = new Map<Id, number>();
   const koepfeDerGruppen: Gruppenkopf[] = [];
   for (const gruppe of [...gruppen.values()].sort(vergleich(wahl.nach))) {
     const zeile = kopf(index, gruppe, sichtbar.length, umfeld);
     koepfeDerGruppen.push(zeile);
-    if (!zeile.zugeklappt) sichtbar.push(...(wahl.nach === "zug" ? zugordnung(index, gruppe) : gruppe.mitglieder));
+    if (zeile.zugeklappt) continue;
+    // In einer Gruppe stehen Zug und Teil auch dann beisammen, wenn ihre Abschnitte verschieden sind.
+    const geordnet = ordneZuege(gruppe.mitglieder, () => true);
+    sichtbar.push(...geordnet.einheiten);
+    for (const [id, stufe] of geordnet.tiefe) tiefe.set(id, stufe);
   }
   return {
     einheiten: sichtbar,
+    tiefe,
     gruppierung: {
       nach: wahl.nach,
       ...(wahl.spalteId === undefined ? {} : { spalteId: wahl.spalteId }),

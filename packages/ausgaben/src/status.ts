@@ -39,6 +39,7 @@ import {
 import { fuestangaben, fuestzeileAlsHtml } from "./fuestzeile.js";
 import { GESCHLECHT_FUSSNOTE, geschlechtszellen } from "./geschlecht.js";
 import { htmlMaskieren, kopfAlsHtml, type Ausgabekopf } from "./index.js";
+import { zughinweise, zughinweiseAlsHtml } from "./zughinweise.js";
 import { istZeile, kontrollzeilen, namenListe } from "./status-kontrolle.js";
 
 /** Eine Zeile der Organisationsmatrix — Block 1 der Vorlage (Z. 7–18). */
@@ -86,6 +87,8 @@ export interface Statusdaten {
   readonly probeSchicht: number;
   /** K25 — die Einheiten, an denen eine der beiden Proben hängt. */
   readonly ohnePflichtangabe: readonly { readonly id: string; readonly bezeichnung: string }[];
+  /** Züge: was nicht noch einmal zählt und welche Köpfe fehlen (S1-Ausbau §3). */
+  readonly zughinweise?: readonly string[];
 }
 
 const NULL: Staerke = { fuehrer: 0, unterfuehrer: 0, mannschaft: 0 };
@@ -235,6 +238,7 @@ export function statusdaten(zustand: Zustand): Statusdaten {
       id: einheit.id,
       bezeichnung: typeof einheit.bezeichnung.wert === "string" ? einheit.bezeichnung.wert : einheit.id,
     })),
+    zughinweise: zughinweise(zustand),
   };
 }
 
@@ -310,6 +314,7 @@ export function statusAlsHtml(daten: Statusdaten, kopf: Ausgabekopf): string {
     fuestzeileAlsHtml(daten),
     `  <p class="ist"><strong>${htmlMaskieren(istZeile(daten))}</strong></p>`,
     `  <p class="hinweis">${htmlMaskieren(kennzahlen.ZAEHLREGEL_TEXT)} Die Tabellen darunter zählen dagegen alle erfassten Einheiten (Ist plus erwartet), ohne „Einsatz beendet“ und Rückmarsch.</p>`,
+    ...zughinweiseAlsHtml(daten.zughinweise),
     `  <h2>Stärke nach Organisationen${UEBERSCHRIFT_ZUSATZ}</h2>`,
     '  <table class="status">',
     "    <thead>",

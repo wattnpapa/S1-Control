@@ -58,6 +58,37 @@ const TEILWORT: Readonly<Record<string, string>> = {
   EinheitRufgruppeGesetzt: "Rufgruppe der Einheit",
 };
 
+/**
+ * Schritte an Einheiten (S1-Ausbau §3): Die Maske schreibt je Einheit einen
+ * oder mehrere Schritte, „Rückgängig“ nennt den Vorgang und die Zahl der
+ * Einheiten statt der einzelnen Ereignisse.
+ */
+function einheitenwort(typen: ReadonlySet<string>, haupttyp: string): string | undefined {
+  switch (haupttyp) {
+    case "EinheitGemeldet":
+      return typen.has("EinheitGemeldet") ? "Zug anlegen" : "Zug bilden";
+    case "EinheitStammdatenGeaendert":
+      return "Zugehörigkeit ändern";
+    case "EinheitEntfernt":
+      return "Zug entfernen";
+    case "EinheitVerschoben":
+      return typen.size === 1 && typen.has("EinheitVerschoben") ? "Verschieben" : "Einbuchen";
+    case "StatusGesetzt":
+    case "SchichtGesetzt":
+    case "ZeitpunktGesetzt":
+      return "Status setzen";
+    default:
+      return undefined;
+  }
+}
+
+function einheitenbezeichnung(teile: readonly StapelEintrag[], haupt: EingehendesEreignis | undefined, folgen: readonly StapelEintrag[]): string | undefined {
+  const wort = haupt === undefined ? undefined : einheitenwort(new Set(folgen.map((f) => f.typ)), haupt.typ);
+  if (wort === undefined) return undefined;
+  const anzahl = new Set(teile.map((t) => objekt(t.ereignis.nutzlast)?.["einheitId"])).size;
+  return anzahl <= 1 ? wort : `${wort} (${String(anzahl)} Einheiten)`;
+}
+
 /** Der Bedienschritt in Worten, wie die Maske ihn nennt. */
 function hauptwort(haupt: EingehendesEreignis | undefined): string | undefined {
   if (haupt === undefined) return undefined;
@@ -99,6 +130,8 @@ function teilwort(e: EingehendesEreignis): string | undefined {
 export function gruppenbezeichnung(teile: readonly StapelEintrag[], haupt: EingehendesEreignis | undefined): string | undefined {
   const folgen = teile.filter((t) => gruppenkennung(t.ereignis) !== t.id);
   if (folgen.length === 0) return undefined;
+  const einheiten = einheitenbezeichnung(teile, haupt, folgen);
+  if (einheiten !== undefined) return einheiten;
   const wort = hauptwort(haupt) ?? "Bedienschritt";
   const namen = [...new Set([...folgen].reverse().map((t) => teilwort(t.ereignis)).filter((t): t is string => t !== undefined))];
   return namen.length === 0 ? wort : `${wort} (mit ${aufzaehlung(namen)})`;

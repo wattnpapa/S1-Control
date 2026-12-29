@@ -76,10 +76,16 @@ export async function nimmGruppeZurueck(gruppe: readonly StapelEintrag[], umfeld
   const hauptId = (gruppe[0]?.ereignis.nutzlast as Record<string, unknown> | undefined)?.[FOLGE_VON];
   const haupt = typeof hauptId === "string" ? umfeld.ereignis(hauptId) : gruppe.at(-1)?.ereignis;
   const bezeichnung = gruppenbezeichnung(gruppe, haupt) ?? "Bedienschritt";
+  // Braucht irgendein Teil einen Grund (eine angelegte Einheit entfernen), wird vorher gefragt und nicht auf halbem Weg.
+  if (grund === undefined || grund === "") {
+    for (const eintrag of gruppe) {
+      const kompensation = kompensationFuer(eintrag.ereignis, umfeld.zustand());
+      if (kompensation.art === "brauchtGrund") return { art: "brauchtGrund", zielArt: kompensation.zielArt };
+    }
+  }
   let letztes: Bedienergebnis | undefined;
   for (const [index, eintrag] of gruppe.entries()) {
     const kompensation = kompensationFuer(eintrag.ereignis, umfeld.zustand(), grund);
-    if (kompensation.art === "brauchtGrund" && index === 0) return { art: "brauchtGrund", zielArt: kompensation.zielArt };
     if (kompensation.art !== "entwurf") return teilweise(bezeichnung, index, gruppe.length, "meldung" in kompensation ? kompensation.meldung : "Dieser Teil braucht einen Grund.");
     letztes = await umfeld.schreibe(kompensation.entwurf);
     if (letztes.art !== "geschrieben") return teilweise(bezeichnung, index, gruppe.length, "meldung" in letztes ? letztes.meldung : "nicht möglich.");

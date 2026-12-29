@@ -15,6 +15,7 @@
 
 import { statusTitel } from "../beschriftungen.js";
 import { zaehlklasse } from "../kennzahlen.js";
+import { statusSeit } from "../statuszeit.js";
 import type { Id } from "../werte.js";
 import type { EinheitZustand, Zustand } from "../zustand.js";
 import { abloesungDerEinheit, type Marke } from "./abloesung.js";
@@ -27,6 +28,11 @@ export interface Einsatzzeitzeile {
   readonly status: string;
   readonly eingetroffenAm?: string;
   readonly verfuegbarBis?: string;
+  /** S1-Ausbau §2: seit wann der Status gilt; die Dauer rechnet die Anzeige. */
+  readonly statusSeit?: string;
+  /** S1-Ausbau §2: Grundlage der Abwesenheit vom Standort (`ovAbwesenheit`). */
+  readonly ovVerlassenAm?: string;
+  readonly rueckfuehrungAm?: string;
   /** Angefordert, zugesagt oder eingetroffen — mit wer und wann. */
   readonly abloesung?: {
     readonly marke: Marke;
@@ -47,6 +53,13 @@ function ms(zeitpunkt: string | undefined, ohne: number): number {
 function zeileDer(zustand: Zustand, einheit: EinheitZustand): Einsatzzeitzeile {
   const eingetroffenAm = text(einheit.eingetroffenAm?.wert);
   const verfuegbarBis = text(einheit.verfuegbarBis?.wert);
+  const zeiten = {
+    eingetroffenAm,
+    verfuegbarBis,
+    statusSeit: statusSeit(einheit),
+    ovVerlassenAm: text(einheit.ovVerlassenAm?.wert),
+    rueckfuehrungAm: text(einheit.rueckfuehrungAm?.wert),
+  };
   const status = text(einheit.status.wert);
   const abloesung = abloesungDerEinheit(zustand, einheit.id);
   return {
@@ -55,8 +68,7 @@ function zeileDer(zustand: Zustand, einheit: EinheitZustand): Einsatzzeitzeile {
     organisation: text(einheit.organisation.wert) ?? "",
     abschnitt: text(zustand.abschnitte[einheit.wirksamerAbschnittId]?.name.wert) ?? "",
     status: status === undefined ? "" : statusTitel(status),
-    ...(eingetroffenAm === undefined ? {} : { eingetroffenAm }),
-    ...(verfuegbarBis === undefined ? {} : { verfuegbarBis }),
+    ...(Object.fromEntries(Object.entries(zeiten).filter(([, wert]) => wert !== undefined)) as Partial<Einsatzzeitzeile>),
     ...(abloesung === undefined
       ? {}
       : {

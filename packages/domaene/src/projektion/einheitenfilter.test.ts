@@ -167,6 +167,25 @@ describe("Die Gruppierung", () => {
     expect(t.gruppierung?.gruppen.map((g) => [g.titel, g.staerke])).toEqual([["Einheit Z", staerke(1, 3, 20)], ["ohne Zug", staerke(0, 1, 8)]]);
   });
 
+  it("rückt Teileinheiten in jeder Gruppierung unter ihren Zug, auch über Abschnitte hinweg", () => {
+    const l = new Lage().grundlage().einheit("T", staerke(0, 1, 2), { abschnittId: "B" }).einheit("F").einheit("Z", staerke(1, 3, 20)).zuordnen("T", "Z");
+    const reihe = (optionen: Tabellenoptionen) => tabelle(l, optionen).zeilen.map((z) => [z.einheitId, z.zugTiefe ?? 0]);
+    expect(reihe({ gruppierung: { nach: "status" } })).toEqual([["F", 0], ["Z", 0], ["T", 1]]);
+    // Fehlt der Zug unter den Treffern, steht die Teileinheit für sich und nennt ihn.
+    expect(reihe({ suche: "einheit t", gruppierung: { nach: "status" } })).toEqual([["T", 0]]);
+    // Nach Bereich steht sie, wo sie ist.
+    expect(reihe({ gliederung: true })).toEqual([["F", 0], ["Z", 0], ["T", 0]]);
+  });
+
+  it("warnt auch gefiltert und gruppiert, wenn Köpfe in der Ist-Stärke fehlen", () => {
+    const l = new Lage().grundlage().einheit("Z", staerke(1, 3, 20), { status: "ANMARSCH" }).einheit("T", staerke(0, 1, 8)).einheit("F").zuordnen("T", "Z");
+    const nurTeil = tabelle(l, { suche: "einheit t", gruppierung: { nach: "status" } });
+    expect(nurTeil.zeilen.map((z) => z.einheitId)).toEqual(["T"]);
+    expect(nurTeil.auswahl?.zugwarnungen.map((w) => [w.zugId, w.koepfe])).toEqual([["Z", 9]]);
+    expect(nurTeil.gruppierung?.gruppen[0]?.zugwarnungen).toHaveLength(1);
+    expect(tabelle(l, { suche: "einheit f" }).auswahl?.zugwarnungen).toEqual([]);
+  });
+
   it("liest die hintere Funkrufnummer", () => {
     expect(["Heros Oldenburg 22/51", "Florian Ammerland 15/17/1", "Heros Oldenburg", "Leer 1"].map(hintereFunkrufnummer)).toEqual(["51", "17", undefined, undefined]);
     expect(tabelle(lage(), { gruppierung: { nach: "funkrufnummer" } }).gruppierung?.gruppen.map((g) => [g.titel, g.zeilen])).toEqual([["…/51", 1], ["ohne Funkrufnummer", 4]]);
@@ -189,7 +208,7 @@ describe("Die Suche", () => {
 
   it("findet Zug, Einheitsführer und Bemerkung", () => {
     const l = new Lage().grundlage().einheit("Z", staerke(1, 3, 20), { bezeichnung: "Technischer Zug" }).einheit("G", staerke(0, 1, 8), { bemerkung: "Pumpe defekt", fuehrungskraft: { name: "Muster, Kim", kontakte: [] } }).zuordnen("G", "Z");
-    expect(ids(l, { suche: "technischer" })).toEqual(["G", "Z"]);
+    expect(ids(l, { suche: "technischer" })).toEqual(["Z", "G"]);
     expect(ids(l, { suche: "muster" })).toEqual(["G"]);
     expect(ids(l, { suche: "pumpe" })).toEqual(["G"]);
   });

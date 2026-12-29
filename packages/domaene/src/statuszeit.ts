@@ -38,10 +38,18 @@ export function ovAbwesenheit(
   einheit: Pick<EinheitZustand, "ovVerlassenAm" | "rueckfuehrungAm">,
   jetztMs: number,
 ): OvAbwesenheit | undefined {
-  const von = einheit.ovVerlassenAm?.wert;
+  return ovAbwesenheitAus({ ovVerlassenAm: einheit.ovVerlassenAm?.wert, rueckfuehrungAm: einheit.rueckfuehrungAm?.wert }, jetztMs);
+}
+
+/** Dieselbe Rechnung über die Zeitpunkte einer Tabellen- oder Übersichtszeile, die keinen Zustand trägt. */
+export function ovAbwesenheitAus(
+  zeiten: { readonly ovVerlassenAm?: unknown; readonly rueckfuehrungAm?: unknown },
+  jetztMs: number,
+): OvAbwesenheit | undefined {
+  const von = zeiten.ovVerlassenAm;
   const vonMs = ms(von);
   if (typeof von !== "string" || Number.isNaN(vonMs)) return undefined;
-  const rueck = einheit.rueckfuehrungAm?.wert;
+  const rueck = zeiten.rueckfuehrungAm;
   const beendet = typeof rueck === "string" && ms(rueck) <= jetztMs;
   const dauerMs = (beendet ? ms(rueck) : jetztMs) - vonMs;
   if (dauerMs < 0) return undefined;

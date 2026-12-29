@@ -132,6 +132,14 @@ export const AbschnittWiederhergestellt = z.object({ abschnittId: zId });
 
 // --- §5.4 Einheit ----------------------------------------------------------
 
+/**
+ * Der Hauptschritt, zu dem ein Schritt an Einheiten gehört (S1-Ausbau §3):
+ * „Status …“ mit Teileinheiten, das Anlegen eines ganzen Zuges. „Rückgängig“
+ * nimmt die Gruppe als einen Schritt zurück (`undogruppe.ts`), wie bei den
+ * Nachrichten (`zFolgeVon`). Der Fold liest das Feld nicht.
+ */
+const zTeilVon = zId.optional();
+
 /** Die vollstaendige Anlage einer Einheit — von `EinheitGemeldet` und `EinheitAufgeteilt` geteilt. */
 export const zEinheitAnlage = z.object({
   abschnittId: zId,
@@ -158,7 +166,7 @@ export const zEinheitAnlage = z.object({
   staerkeQuelle: zStaerkeQuelle.optional(),
 });
 
-export const EinheitGemeldet = zEinheitAnlage.extend({ einheitId: zId });
+export const EinheitGemeldet = zEinheitAnlage.extend({ einheitId: zId, folgeVon: zTeilVon });
 
 export const EinheitStammdatenGeaendert = z.object({
   einheitId: zId,
@@ -189,6 +197,7 @@ export const EinheitStammdatenGeaendert = z.object({
     "uebergeordneteEinheitId",
     "staerkeQuelle",
   ]),
+  folgeVon: zTeilVon,
 });
 
 export const StaerkeGeaendert = z.object({ einheitId: zId, meldezeit: zZeitpunkt.optional() });
@@ -197,16 +206,17 @@ export const StaerkeGeaendert = z.object({ einheitId: zId, meldezeit: zZeitpunkt
  * er geschah, nicht wann er getippt wurde. Optional und additiv — ohne sie
  * gilt die Tippzeit des Rahmens.
  */
-export const StatusGesetzt = z.object({ einheitId: zId, ereignisZeit: zZeitpunkt.optional() });
-export const SchichtGesetzt = z.object({ einheitId: zId });
+export const StatusGesetzt = z.object({ einheitId: zId, ereignisZeit: zZeitpunkt.optional(), folgeVon: zTeilVon });
+export const SchichtGesetzt = z.object({ einheitId: zId, folgeVon: zTeilVon });
 
 export const ZeitpunktGesetzt = z.object({
   einheitId: zId,
   // `ovVerlassenAm` (S1-Ausbau §2): wann die Einheit ihren Standort verlassen hat.
   feld: z.enum(["eingetroffenAm", "verfuegbarBis", "einsatzendeAm", "rueckfuehrungAm", "ovVerlassenAm"]),
+  folgeVon: zTeilVon,
 });
 
-export const EinheitVerschoben = z.object({ einheitId: zId, kommentar: zText.optional() });
+export const EinheitVerschoben = z.object({ einheitId: zId, kommentar: zText.optional(), folgeVon: zTeilVon });
 export const EinheitUmsortiert = z.object({ einheitId: zId });
 export const EinheitArchiviert = z.object({ einheitId: zId });
 
@@ -271,7 +281,7 @@ export const EinheitZusammengefuehrt = z
   );
 
 /** `grund` ist Pflicht (§2.4): das Entfernen nimmt eine gemeldete Kraft aus allen Summen. */
-export const EinheitEntfernt = z.object({ einheitId: zId });
+export const EinheitEntfernt = z.object({ einheitId: zId, folgeVon: zTeilVon });
 export const EinheitWiederhergestellt = z.object({ einheitId: zId });
 
 // --- §5.5 Fahrzeug und Person ---------------------------------------------

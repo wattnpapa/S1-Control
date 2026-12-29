@@ -7,12 +7,14 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import type { Spalte, Tabellenzeile, Zelle } from "@s1/domaene";
+import { datumZeitGruppe, type Spalte, type Tabellenzeile, type Zelle } from "@s1/domaene";
 
 import { Einheitentabelle } from "./Einheitentabelle.js";
 import { AUSGEBLENDET_VORBELEGUNG, ohneAusgeblendete, spaltenFuerAnzeige } from "./Einheitenspalten.js";
 import { useLaden } from "./laden.js";
 import { baueAttrappe, type Attrappe } from "./pruefhilfen/attrappe.js";
+import { TEXT_ZEIT_ZUKUNFT } from "./statuszeitpunkt.js";
+import { TEXT_ZEIT_OHNE_WECHSEL } from "./Zellzeitpunkt.js";
 
 afterEach(cleanup);
 
@@ -68,6 +70,32 @@ describe("Statuswechsel per Auswahl", () => {
   it("schreibt beim bloßen Auswählen nichts", async () => {
     const auswahl = await oeffneStatusauswahl();
     fireEvent.change(auswahl, { target: { value: "IM_EINSATZ" } });
+    expect(attrappe.rufeDerArt("bedienen")).toHaveLength(0);
+  });
+
+  it("datiert den Wechsel über „Zeit …“, ohne dass der schnelle Weg einen Klick mehr hat", async () => {
+    const auswahl = await oeffneStatusauswahl();
+    fireEvent.change(auswahl, { target: { value: "IM_EINSATZ" } });
+    fireEvent.click(screen.getByRole("button", { name: "Zeit …" }));
+    const feld = screen.getByLabelText("Zeitpunkt des Statuswechsels");
+    const vorhin = new Date(Math.floor((Date.now() - 3_600_000) / 60_000) * 60_000);
+    fireEvent.change(feld, { target: { value: datumZeitGruppe(new Date(Date.now() + 7_200_000)) } });
+    fireEvent.keyDown(feld, { key: "Enter" });
+    expect(screen.getByText(TEXT_ZEIT_ZUKUNFT)).toBeDefined();
+    expect(attrappe.rufeDerArt("bedienen")).toHaveLength(0);
+    fireEvent.change(feld, { target: { value: datumZeitGruppe(vorhin) } });
+    fireEvent.keyDown(feld, { key: "Enter" });
+    await waitFor(() => expect(attrappe.rufeDerArt("bedienen")).toHaveLength(1));
+    expect(attrappe.letzterRuf("bedienen")?.entwurf).toMatchObject({ typ: "StatusGesetzt", neu: "IM_EINSATZ", nutzlast: { ereignisZeit: vorhin.toISOString() } });
+  });
+
+  it("sagt, dass ein Zeitpunkt ohne Statuswechsel nichts datiert", async () => {
+    await oeffneStatusauswahl();
+    fireEvent.click(screen.getByRole("button", { name: "Zeit …" }));
+    const feld = screen.getByLabelText("Zeitpunkt des Statuswechsels");
+    fireEvent.change(feld, { target: { value: datumZeitGruppe(new Date(Date.now() - 3_600_000)) } });
+    fireEvent.keyDown(feld, { key: "Enter" });
+    expect(await screen.findByText(TEXT_ZEIT_OHNE_WECHSEL)).toBeDefined();
     expect(attrappe.rufeDerArt("bedienen")).toHaveLength(0);
   });
 

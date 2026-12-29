@@ -27,9 +27,20 @@
  */
 
 import { kennzahlen, projektion, staerkeSumme, type Staerke, type Zustand } from "@s1/domaene";
-import type { Baumknoten } from "@s1/domaene";
+import type { Baumknoten, EinheitZustand } from "@s1/domaene";
 
 import { htmlMaskieren, kopfAlsHtml, type Ausgabekopf } from "./index.js";
+
+/** Ein Zug im Kasten seines Abschnitts, mit seinen Teileinheiten (S1-Ausbau §3). */
+export interface Harkenzug {
+  readonly name: string;
+  readonly staerke: Staerke;
+  /** Zählt die Zahl hier? Sonst steht sie in Klammern. */
+  readonly zaehlt: boolean;
+  /** Der Abschnitt, wenn die Teileinheit nicht bei ihrem Zug steht. */
+  readonly abschnitt?: string;
+  readonly teile: readonly Harkenzug[];
+}
 
 /** Ein Kasten der Harke — ein Abschnitt mit dem, was an ihm hängt. */
 export interface Harkenknoten {
@@ -41,6 +52,8 @@ export interface Harkenknoten {
   readonly erwartet: number;
   /** §5.3.2: aufgelöst — im Blatt durchgestrichen und nicht weggelassen. */
   readonly aufgeloest: boolean;
+  /** Nur Züge mit Teileinheiten — einzelne Einheiten stehen in der Einheitenliste. */
+  readonly zuege: readonly Harkenzug[];
   readonly kinder: readonly Harkenknoten[];
 }
 
@@ -67,7 +80,35 @@ function addiere(teile: readonly Staerke[]): Staerke {
   );
 }
 
-function harkenknoten(knoten: Baumknoten): Harkenknoten {
+function wort(wert: unknown, ersatz: string): string {
+  return typeof wert === "string" && wert !== "" ? wert : ersatz;
+}
+
+/** Bei einem Zug, dessen Teileinheiten zählen, steht deren Summe in Klammern. */
+function harkenzug(zustand: Zustand, einheit: EinheitZustand, beimZug: string): Harkenzug {
+  const summiert = einheit.teileinheitIds.length > 0 && einheit.wirksameStaerkeQuelle === "TEILE";
+  const abschnittId = einheit.wirksamerAbschnittId;
+  return {
+    name: wort(einheit.bezeichnung.wert, einheit.id),
+    staerke: summiert ? projektion.teileinheitenSumme(zustand, einheit) : einheit.gemeldeteStaerke,
+    zaehlt: einheit.staerkeZaehlt,
+    ...(abschnittId === beimZug ? {} : { abschnitt: wort(zustand.abschnitte[abschnittId]?.name.wert, abschnittId) }),
+    teile: einheit.teileinheitIds.flatMap((id) => {
+      const teil = zustand.einheiten[id];
+      return teil === undefined ? [] : [harkenzug(zustand, teil, abschnittId)];
+    }),
+  };
+}
+
+/** Die obersten Züge eines Abschnitts; ein Zug im Zug steht unter seinem. */
+function zuegeIn(zustand: Zustand, abschnittId: string): readonly Harkenzug[] {
+  return kennzahlen
+    .einheitenImAbschnitt(zustand, abschnittId)
+    .filter((e) => e.teileinheitIds.length > 0 && e.wirksameUebergeordneteId === undefined)
+    .map((e) => harkenzug(zustand, e, abschnittId));
+}
+
+function harkenknoten(zustand: Zustand, knoten: Baumknoten): Harkenknoten {
   return {
     name: knoten.name,
     typ: knoten.typ,
@@ -75,7 +116,8 @@ function harkenknoten(knoten: Baumknoten): Harkenknoten {
     einheiten: knoten.einheitenSumme,
     erwartet: knoten.erwartetSumme,
     aufgeloest: knoten.aufgeloestNach !== undefined,
-    kinder: knoten.kinder.map(harkenknoten),
+    zuege: zuegeIn(zustand, knoten.id),
+    kinder: knoten.kinder.map((kind) => harkenknoten(zustand, kind)),
   };
 }
 
@@ -99,7 +141,7 @@ export function harke(zustand: Zustand): Harke {
   return {
     fuest,
     fuestGesamt: addiere(fuest.map((z) => z.staerke)),
-    knoten: baum.map(harkenknoten),
+    knoten: baum.map((knoten) => harkenknoten(zustand, knoten)),
     gesamt: kennzahlen.einsatzGesamtstaerke(zustand).gesamt,
     erwartet: kennzahlen.staerkeAusserhalbDerGesamtstaerke(zustand).erwartet,
   };
@@ -108,6 +150,13 @@ export function harke(zustand: Zustand): Harke {
 /** „3 / 5 / 12 = 20" — die Schreibweise der Vorlage (Fü / UFü / He = Ges). */
 export function staerkeText(staerke: Staerke): string {
   return `${String(staerke.fuehrer)} / ${String(staerke.unterfuehrer)} / ${String(staerke.mannschaft)} = ${String(staerkeSumme(staerke))}`;
+}
+
+function zugAlsHtml(zug: Harkenzug): string {
+  const teile = zug.teile.length === 0 ? "" : `<ul>${zug.teile.map(zugAlsHtml).join("")}</ul>`;
+  const staerke = zug.zaehlt ? staerkeText(zug.staerke) : `(${staerkeText(zug.staerke)})`;
+  const ort = zug.abschnitt === undefined ? "" : ` <span class="typ">in ${htmlMaskieren(zug.abschnitt)}</span>`;
+  return `<li class="harke-zug"><span class="name">${htmlMaskieren(zug.name)}</span>${ort} <span class="staerke">${staerke}</span>${teile}</li>`;
 }
 
 function knotenAlsHtml(knoten: Harkenknoten): string {
@@ -123,6 +172,7 @@ function knotenAlsHtml(knoten: Harkenknoten): string {
     `  <span class="typ">${htmlMaskieren(knoten.typ)}</span>`,
     `  <span class="staerke">${staerkeText(knoten.staerke)}</span>`,
     `  <span class="einheiten">${String(knoten.einheiten)} Einh.${knoten.erwartet > 0 ? ` · ${kennzahlen.erwartetKurz(knoten.erwartet)}` : ""}</span>`,
+    ...(knoten.zuege.length === 0 ? [] : [`  <ul class="zuege">${knoten.zuege.map(zugAlsHtml).join("")}</ul>`]),
     kinder,
     "</li>",
   ].join("\n");
@@ -138,6 +188,9 @@ export const FUEORG_STIL = `
 .harke-knoten > .staerke { float: right; font-variant-numeric: tabular-nums; }
 .harke-knoten > .einheiten { color: #555; margin-left: 0.5em; }
 .harke-knoten.aufgeloest > .name { text-decoration: line-through; }
+.harke-zug { font-size: 0.9em; padding: 0.1em 0; }
+.harke-zug > .typ { color: #555; }
+.harke-zug > .staerke { float: right; font-variant-numeric: tabular-nums; }
 .fuest-kasten { border: 2px solid #333; padding: 0.4em 0.8em; margin-bottom: 1em; }
 .fuest-kasten table { border-collapse: collapse; }
 .fuest-kasten td { padding: 0.1em 0.8em 0.1em 0; }
@@ -187,7 +240,7 @@ export function harkeAlsHtml(zustand: Zustand, kopf: Ausgabekopf): string {
       ? "  <p>Keine Abschnitte angelegt.</p>"
       : `  <ul>\n${blatt.knoten.map(knotenAlsHtml).join("\n")}\n  </ul>`,
     `  <p class="gesamt">Einsatz gesamt (Ist-Stärke): ${staerkeText(blatt.gesamt)}${blatt.erwartet > 0 ? ` · ${htmlMaskieren(kennzahlen.erwartetText(blatt.erwartet))}` : ""}</p>`,
-    "  <p class=\"fussnote\">Fü / UFü / He = Gesamt, gezählt als Ist-Stärke (vor Ort); erwartete Kräfte stehen daneben. Aufgelöste Abschnitte sind durchgestrichen (§5.3.2); die Führungsstelle steht außerhalb des Baums, weil sie aus den Dienstposten entsteht (§5.7, K17).</p>",
+    "  <p class=\"fussnote\">Fü / UFü / He = Gesamt, gezählt als Ist-Stärke (vor Ort); erwartete Kräfte stehen daneben. Unter einem Abschnitt stehen seine Züge mit ihren Teileinheiten; Zahlen in Klammern zählen beim Zug oder bei den Teileinheiten und nicht noch einmal. Aufgelöste Abschnitte sind durchgestrichen (§5.3.2); die Führungsstelle steht außerhalb des Baums, weil sie aus den Dienstposten entsteht (§5.7, K17).</p>",
     "</section>",
     "</body>",
     "</html>",

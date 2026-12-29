@@ -278,11 +278,14 @@ export {
   alleTeileinheiten,
   moeglicheZuege,
   teileinheitenSumme,
+  zaehlenderVorfahr,
   zugangaben,
   zusammenfuehrungPruefen,
   type Zugangaben,
   type Zugwahl,
 } from "./zug.js";
+export { ordneZuege, type Zugordnung } from "./zugordnung.js";
+export { zugwarnung, zugwarnungDerZeile, zugwarnungText, zugwarnungen, type Zugwarnung, fehlendeKoepfeText, zugwarnungenBei } from "./zugwarnung.js";
 export {
   eigeneSpalten,
   spaltensumme,

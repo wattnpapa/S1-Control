@@ -23,6 +23,7 @@ import { DEMO_EINHEITEN, EH } from "./demoeinheiten.js";
 import { demoBeginnMs, demoDrehbuch, spieleDemoEin, type Demoergebnis } from "./demoeinsatz.js";
 import { SPALTE_BELEHRUNG, SPALTE_SANDSAECKE } from "./demospalten.js";
 import { DEMO_NAME } from "./demostruktur.js";
+import { DEMO_VORLAGENTEILE, DEMO_VORLAGENZUG } from "./demozuganlage.js";
 import { GRUPPE_AMMERLAND, TECHNISCHER_ZUG } from "./demozug.js";
 import { DEMO_EINSATZ_ID, demoplatz, raeumeDemoAuf, type Demoplatz } from "../pruefhilfen/demowerkstatt.js";
 import { DEMO_DAUER_MINUTEN } from "./drehbuch.js";
@@ -167,6 +168,13 @@ describe("Funktionalität: Demo-Einsatz", () => {
     const lage = kennzahlen.einheitenDerLage(zustand);
     const gemeldet = lage.reduce((n, e) => n + koepfe(e.gemeldeteStaerke), 0);
     expect(gemeldet - lage.reduce((n, e) => n + koepfe(e.wirksameStaerke), 0)).toBe(6);
+
+    // Ein Zug aus der Zugvorlage: unterwegs, eine Teileinheit noch nicht losgefahren.
+    expect(zeile(DEMO_VORLAGENZUG)).toMatchObject({ zaehlklasse: "erwartet", wirksameStaerkeQuelle: "TEILE", teileinheitIds: expect.arrayContaining([...DEMO_VORLAGENTEILE]) });
+    expect(DEMO_VORLAGENTEILE.map((id) => zustand.einheiten[id]?.status.wert)).toEqual(["ANMARSCH", "ANMARSCH", "ANGEFORDERT"]);
+    expect(DEMO_VORLAGENTEILE.every((id) => zeile(id)?.zugTiefe === 1)).toBe(true);
+    // Bewusst keine Warnung: In der Ist-Stärke des Demo-Einsatzes fehlt kein Kopf.
+    expect(projektion.zugwarnungen(zustand)).toEqual([]);
 
     // Statuszeit nachgetragen; „OV verlassen“ bei einigen, mit laufender und beendeter Abwesenheit.
     const gruppe = zustand.einheiten[GRUPPE_AMMERLAND];

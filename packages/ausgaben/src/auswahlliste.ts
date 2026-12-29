@@ -15,6 +15,7 @@ import { htmlMaskieren, type Ausgabekopf } from "./index.js";
 import { einblattmappe, zellentext, type Ausgabespalte } from "./xlsx.js";
 import type { Zellwert } from "./xlsx-spalten.js";
 import type { Zipoptionen } from "./zip.js";
+import { zughinweiseAlsHtml } from "./zughinweise.js";
 
 const SPALTEN = ["Einheit", "Organisation", "Herkunft", "Bereich", "Zug", "Funkrufname", "Fahrzeuge", "Status", "Fü", "UFü", "He", "Gesamt", "Bemerkung"] as const;
 
@@ -33,8 +34,10 @@ function staerkezellen(s: Staerke, klammern: boolean): readonly string[] {
 }
 
 function zeileAlsHtml(z: Auswahlzeile): string {
-  const texte = [z.einheit, z.organisation, z.herkunft, z.bereich, z.zug, z.funkrufname, z.fahrzeuge, z.status];
+  const texte = [z.organisation, z.herkunft, z.bereich, z.zug, z.funkrufname, z.fahrzeuge, z.status];
   return `      <tr>${[
+    // Teileinheiten rücken unter ihren Zug, wie am Bildschirm.
+    z.zugTiefe === 0 ? td(z.einheit) : td(z.einheit).replace("<td>", `<td style="padding-left:${String(1 + 3 * Math.min(z.zugTiefe, 2))}mm">`),
     ...texte.map((t) => td(t)),
     ...staerkezellen(z.nichtGezaehlt ?? z.staerke, z.nichtGezaehlt !== undefined),
     td(z.bemerkung),
@@ -78,6 +81,7 @@ export function auswahllisteAlsHtml(daten: Auswahllistendaten, kopf: Ausgabekopf
             `  <p class="hinweis">${daten.zaehlung.map(htmlMaskieren).join("<br />")}</p>`,
           ]
         : []),
+      ...zughinweiseAlsHtml(daten.warnungen),
       tabellenrahmen(tabelle),
       ...fussnote(daten),
     ],
@@ -113,6 +117,7 @@ export function auswahllisteAlsXlsx(daten: Auswahllistendaten, optionen: Auswahl
   const titel = [
     `${optionen.einsatzName} — ${optionen.stand}`,
     ...(eingeschraenkt(daten) ? [projektion.TEILMENGE_TEXT, ...daten.bedingungen, ...daten.zaehlung] : []),
+    ...daten.warnungen,
   ].join(" · ");
   return einblattmappe(
     {

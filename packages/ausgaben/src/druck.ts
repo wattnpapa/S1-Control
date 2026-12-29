@@ -35,6 +35,7 @@ import { kennzahlen, projektion, type Staerke, type Zustand } from "@s1/domaene"
 
 import { fuestangaben, fuestzeileAlsHtml } from "./fuestzeile.js";
 import { htmlMaskieren, kopfAlsHtml, type Ausgabekopf } from "./index.js";
+import { zughinweise, zughinweiseAlsHtml } from "./zughinweise.js";
 
 /** Eine Zeile des Druckblatts — ein Bereich. */
 export interface Druckzeile {
@@ -68,6 +69,8 @@ export interface Druckdaten {
   readonly angefordert: Staerke;
   readonly angefordertSumme: number;
   readonly plausibel: boolean;
+  /** Züge: was nicht noch einmal zählt und welche Köpfe fehlen (S1-Ausbau §3). */
+  readonly zughinweise?: readonly string[];
 }
 
 export interface Druckoptionen {
@@ -148,6 +151,7 @@ export function druckdaten(zustand: Zustand, optionen: Druckoptionen = {}): Druc
     angefordert,
     angefordertSumme: summe(angefordert),
     plausibel: kennzahlen.druckPlausibel(zustand),
+    zughinweise: zughinweise(zustand),
   };
 }
 
@@ -239,6 +243,7 @@ export function druckAlsHtml(daten: Druckdaten, kopf: Ausgabekopf): string {
     "  </table>",
     `  <p class="fussnote">${htmlMaskieren(DRUCK_FUSSNOTE)}</p>`,
     `  <p class="angefordert">Erwartet (angefordert/Anmarsch/Eingang): ${String(daten.angefordert.fuehrer)}/${String(daten.angefordert.unterfuehrer)}/${String(daten.angefordert.mannschaft)} = ${String(daten.angefordertSumme)}</p>`,
+    ...zughinweiseAlsHtml(daten.zughinweise),
     "</body>",
     "</html>",
     "",

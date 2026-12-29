@@ -363,6 +363,7 @@ describe("Die Einheitentabelle", () => {
     expect(within(leiste).getAllByRole("button").map((k) => k.textContent)).toEqual([
       "Status …",
       "VerschiebenStrg+M",
+      "Zugehörigkeit …",
       "Aufteilen",
       "Zusammenführen",
       "KopierenStrg+K",
@@ -390,6 +391,7 @@ describe("Die Einheitentabelle", () => {
     expect(within(leiste).getAllByRole("button").map((k) => k.getAttribute("aria-disabled") ?? k.textContent)).toEqual([
       "Status …",
       "VerschiebenStrg+M",
+      "Zugehörigkeit …",
       "Zusammenführen",
       "Erfassungsbögen",
     ]);
@@ -425,6 +427,7 @@ describe("Die Einheitentabelle", () => {
     expect(within(menue).getAllByRole("menuitem").map((e) => e.textContent)).toEqual([
       "Status und Einbuchen …",
       "Verschieben …Strg+M",
+      "Zugehörigkeit …",
       "Aufteilen …",
       "Zusammenführen …",
       "KopierenStrg+K",

@@ -49,6 +49,12 @@ describe("Einsatzzeiten und Ablösung", () => {
     expect(zeilen[0]).toMatchObject({ abschnitt: "EA 1 Deich", status: "Einsatz", eingetroffenAm: "2026-11-22T06:00:00.000Z", verfuegbarBis: "2026-11-22T18:00:00.000Z" });
   });
 
+  it("nennt, seit wann der Status gilt und wann die Einheit ihren Standort verlassen hat", () => {
+    const lage = zustand();
+    expect(einsatzzeiten(lage)[0]?.statusSeit).toBeDefined();
+    expect(einsatzzeiten(lage)[1]).not.toHaveProperty("ovVerlassenAm");
+  });
+
   it("nennt die zugesagte Ablösung mit wer und wann", () => {
     const ff1 = einsatzzeiten(zustand())[0];
     expect(ff1?.abloesung?.marke.text).toBe("Ablösung zugesagt");

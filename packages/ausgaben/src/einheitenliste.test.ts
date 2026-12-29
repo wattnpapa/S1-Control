@@ -125,7 +125,7 @@ describe("Die Einheitenliste als HTML", () => {
     for (const schluessel of [...EINHEIT_STATUS, ...SCHICHTEN, ...TAKTISCHE_EBENEN]) {
       expect(html, schluessel).not.toContain(`<td>${schluessel}</td>`);
     }
-    expect(html).toContain("<td>Einsatzbereit</td>");
+    expect(html).toContain("<td>Einsatzbereit<br />");
     expect(html).toContain("<td>Zugtrupp</td>");
   });
 

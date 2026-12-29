@@ -6,20 +6,18 @@
  * im Einsatz und die Marke an „verfügbar bis“ rechnet die gemeinsame
  * Minutenuhr, wie an der Einheitentabelle (K18). Darunter, was kommt:
  * angefordert, zugesagt, im Anmarsch.
+ *
+ * S1-Ausbau §2: Am Status steht, seit wann er gilt, und „Vom Standort weg“
+ * rechnet ab „OV verlassen“ — an dieser Zahl hängen Ruhezeit und
+ * Lohnausfall. Ohne Abfahrtszeit steht ein Strich, geraten wird nicht. Die
+ * Reihenfolge hängt an festen Zeitpunkten und springt nicht mit der Uhr.
  */
 
-import { projektion, zeitpunktText, type Bewegung, type Einsatzzeitzeile } from "@s1/domaene";
+import { ovAbwesenheitAus, projektion, zeitpunktText, type Bewegung, type Einsatzzeitzeile } from "@s1/domaene";
 
-import { useMinutenuhr } from "./Ressourcenmarken.js";
+import { dauerText, minutenText, useMinutenuhr } from "./minutenuhr.js";
 
-/** „5 h 20 min“ seit der Eintreffzeit; leer ohne Eintreffzeit oder in der Zukunft. */
-export function dauerText(seit: string | undefined, jetzt: string): string {
-  if (seit === undefined) return "";
-  const minuten = Math.floor((Date.parse(jetzt) - Date.parse(seit)) / 60_000);
-  if (Number.isNaN(minuten) || minuten < 0) return "";
-  const stunden = Math.floor(minuten / 60);
-  return stunden === 0 ? `${String(minuten)} min` : `${String(stunden)} h ${String(minuten % 60)} min`;
-}
+export { dauerText } from "./minutenuhr.js";
 
 const ART: Readonly<Record<Bewegung["art"], string>> = {
   angefordert: "angefordert",
@@ -46,6 +44,7 @@ export function Einsatzzeitentabelle({ zeilen, kommen }: { zeilen: readonly Eins
                 <th scope="col">Status</th>
                 <th scope="col">Eingetroffen</th>
                 <th scope="col">Im Einsatz</th>
+                <th scope="col" title="Seit „OV verlassen“, bis zur Rückführung">Vom Standort weg</th>
                 <th scope="col">Verfügbar bis</th>
                 <th scope="col">Ablösung</th>
               </tr>
@@ -66,13 +65,21 @@ export function Einsatzzeitentabelle({ zeilen, kommen }: { zeilen: readonly Eins
 function Zeitzeile({ zeile, jetzt }: { zeile: Einsatzzeitzeile; jetzt: string }): React.JSX.Element {
   const frist = projektion.verfuegbarkeitsmarke(zeile.verfuegbarBis, jetzt);
   const dauer = dauerText(zeile.eingetroffenAm, jetzt);
+  const seit = dauerText(zeile.statusSeit, jetzt);
+  const weg = ovAbwesenheitAus(zeile, Date.parse(jetzt));
   return (
     <tr>
       <th scope="row">{zeile.einheit}</th>
       <td>{zeile.abschnitt || "–"}</td>
-      <td>{zeile.status || "–"}</td>
+      <td title={zeile.statusSeit === undefined ? undefined : `Status seit ${zeitpunktText(zeile.statusSeit)}`}>
+        {zeile.status || "–"}
+        {seit !== "" && <span className="statusdauer"> seit {seit}</span>}
+      </td>
       <td>{zeitpunktText(zeile.eingetroffenAm) || "–"}</td>
-      <td className="zahl">{dauer || "–"}</td>
+      <td className="zahl dauerzelle">{dauer || "–"}</td>
+      <td className="zahl dauerzelle" title={weg === undefined ? "„OV verlassen“ ist nicht eingetragen" : `Standort verlassen ${zeitpunktText(weg.von)}`}>
+        {weg === undefined ? "–" : minutenText(Math.floor(weg.dauerMs / 60_000))}
+      </td>
       <td>
         {zeitpunktText(zeile.verfuegbarBis) || "–"}
         {frist !== undefined && <span className={`marke-zustand ${frist.ton}`}> {frist.text}</span>}

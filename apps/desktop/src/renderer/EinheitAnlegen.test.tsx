@@ -142,13 +142,13 @@ describe("Einheit anlegen", () => {
     await waitFor(() => {
       expect(geschlossen).toBe(1);
     });
-    expect(nutzlast()).toMatchObject({
-      bezeichnung: "Z SB",
-      organisation: "JUH",
-      ebene: "ZUG",
-      vorlageId: "kats-z-sb",
-      staerke: { fuehrer: 1, unterfuehrer: 3, mannschaft: 18 },
-    });
+    // Eine Zugvorlage legt Zug und Teileinheiten an (S1-Ausbau §3); die Soll-Stärke 1/3/18 steht bei den Teileinheiten.
+    const alle = attrappe.rufeDerArt("bedienen").map((ruf) => ruf.entwurf.nutzlast as { staerke: { fuehrer: number; unterfuehrer: number; mannschaft: number } });
+    expect(alle[0]).toMatchObject({ bezeichnung: "Z SB", organisation: "JUH", ebene: "ZUG", vorlageId: "kats-z-sb", staerkeQuelle: "TEILE" });
+    expect(alle).toHaveLength(4);
+    const summe = (feld: "fuehrer" | "unterfuehrer" | "mannschaft"): number => alle.reduce((n, e) => n + e.staerke[feld], 0);
+    expect([summe("fuehrer"), summe("unterfuehrer"), summe("mannschaft")]).toEqual([1, 3, 18]);
+    expect(nutzlast()).toMatchObject({ organisation: "JUH" });
   });
 
   it("beginnt mit Vorbelegung auf „Ohne Vorlage“ und schreibt, was in der Maske steht", async () => {

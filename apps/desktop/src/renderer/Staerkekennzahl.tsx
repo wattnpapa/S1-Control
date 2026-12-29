@@ -7,11 +7,15 @@
  * Nebenzahl nennt, was neben der Ist-Stärke steht und nicht darin: „+4
  * erwartet (angefordert/Anmarsch/Eingang)“. Gezählt wird nach
  * `kennzahlen.zaehlklasse` — dieselbe Regel wie Tabelle, Baum und Ausgaben.
+ *
+ * S1-Ausbau §3: Fehlen Köpfe, weil ein Zug noch nicht vor Ort zählt, seine
+ * Teileinheiten aber da sind, steht das hier neben der Zahl (`Koepfewarnung`).
  */
 
 import { useState } from "react";
 import { kennzahlen } from "@s1/domaene";
 import type { Lagebild } from "../kontrakt/index.js";
+import { Koepfewarnung } from "./Koepfewarnung.js";
 import { staerkeText } from "./formate.js";
 import { useDraussenSchliessen } from "./useDraussenSchliessen.js";
 
@@ -56,6 +60,7 @@ export function Staerkekennzahl({ lagebild }: { readonly lagebild: Lagebild | un
       </span>
       <span className="wert">{staerke}</span>
       {neben !== "" && <span className="nebenwert">{neben}</span>}
+      <Koepfewarnung warnungen={lagebild?.zugwarnungen} />
       {offen && (
         <span id="zaehlregel" role="note" className="zaehlregel">
           {STAERKE_REGEL}

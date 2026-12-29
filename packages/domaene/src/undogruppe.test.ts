@@ -103,4 +103,23 @@ describe("Durchlauf 2026-11-22: Zuteilung nach der Beförderung", () => {
     stapel.nimmAlleAuf([zuteilung, feldEreignis(hlc(2_100_000, 3, "fm1"), 3, "NachrichtBefoerdert", { nachrichtId: "A8" }, null, { mittel: "FUNK", zeitpunkt: "2026-11-22T17:26:00Z", handzeichen: "Ka" })]);
     expect(stapel.oberster()?.id).toBe(zuteilung.id);
   });
+
+  it.each([
+    [["EinheitVerschoben", "EinheitVerschoben"], "Verschieben (2 Einheiten)"],
+    [["EinheitVerschoben", "StatusGesetzt"], "Einbuchen (2 Einheiten)"],
+    [["StatusGesetzt", "StatusGesetzt", "ZeitpunktGesetzt"], "Status setzen (3 Einheiten)"],
+    [["EinheitGemeldet", "EinheitGemeldet"], "Zug anlegen (2 Einheiten)"],
+    [["EinheitGemeldet", "EinheitStammdatenGeaendert"], "Zug bilden (2 Einheiten)"],
+    [["EinheitStammdatenGeaendert", "EinheitStammdatenGeaendert"], "Zugehörigkeit ändern (2 Einheiten)"],
+  ])("nennt den Vorgang an Einheiten: %j", (typen, erwartet) => {
+    n = 0;
+    const ereignisse: EingehendesEreignis[] = [];
+    for (const [i, typ] of typen.entries()) {
+      const nutzlast = { einheitId: `U${String(i)}`, ...(i === 0 ? {} : { folgeVon: ereignisse[0]?.id }) };
+      ereignisse.push(typ === "EinheitGemeldet" ? anlageEreignis(h(), n, typ, nutzlast) : feldEreignis(h(), n, typ, nutzlast, null, "x"));
+    }
+    const stapel = new Undostapel("a");
+    stapel.nimmAlleAuf(ereignisse);
+    expect(gruppenbezeichnung(obersteGruppe(stapel.eintraege), ereignisse[0])).toBe(erwartet);
+  });
 });

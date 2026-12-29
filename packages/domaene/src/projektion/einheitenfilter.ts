@@ -20,6 +20,7 @@ import type { Einheitenindex } from "./einheitenindex.js";
 import { fahrzeugtyp, merkmalTitel, merkmalwerte, ohneAngabeTitel, vorfahren, OHNE_ANGABE, type Filtermerkmal } from "./einheitenmerkmale.js";
 import type { Merkmalwert } from "./qualifikation.js";
 import { alleTeileinheiten, teileinheitenSumme } from "./zug.js";
+import { zugwarnungenBei, type Zugwarnung } from "./zugwarnung.js";
 
 /** Eine Bedingung des Filters. Leere `werte` ohne Grenzen lassen alles durch. */
 export interface Filterbedingung {
@@ -77,6 +78,8 @@ export interface Filterergebnis {
   /** Die Treffer nach der einen Zählregel. */
   readonly stand: Zaehlstand;
   readonly nichtGezaehlt: NichtGezaehlt;
+  /** Züge, deretwegen Köpfe unter den Treffern in der Ist-Stärke fehlen. */
+  readonly zugwarnungen: readonly Zugwarnung[];
   /** Je Bedingung über Personen oder Fahrzeuge eine Zahl. */
   readonly zahlen: readonly Merkmalzahl[];
   /**
@@ -259,6 +262,7 @@ export function filterergebnis(index: Einheitenindex, umfeld: readonly EinheitZu
     bedingungen: texte,
     stand: zaehlstand(index.zustand, treffer),
     nichtGezaehlt: nichtGezaehlt(index, treffer),
+    zugwarnungen: zugwarnungenBei(index.zustand, treffer),
     zahlen: merkmalzahlen(index, treffer, bedingungen, texte),
     ...(uebrige.length === bedingungen.length ? {} : { ohnePersonen: ohne }),
   };

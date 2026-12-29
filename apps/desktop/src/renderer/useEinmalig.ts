@@ -5,12 +5,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import type { Zellzusatz } from "./Zellzeitpunkt.js";
+
 export interface Einmalig {
   readonly laeuft: boolean;
-  readonly fertig: (eingabe: string) => void;
+  readonly fertig: (eingabe: string, zusatz?: Zellzusatz) => void;
 }
 
-export function useEinmalig(aufFertig: (eingabe: string) => void | Promise<void>): Einmalig {
+export function useEinmalig(aufFertig: (eingabe: string, zusatz?: Zellzusatz) => void | Promise<void>): Einmalig {
   const sofort = useRef(false);
   const lebt = useRef(true);
   const [laeuft, setzeLaeuft] = useState(false);
@@ -21,9 +23,9 @@ export function useEinmalig(aufFertig: (eingabe: string) => void | Promise<void>
     };
   }, []);
   const fertig = useCallback(
-    (eingabe: string): void => {
+    (eingabe: string, zusatz?: Zellzusatz): void => {
       if (sofort.current) return;
-      const folge = aufFertig(eingabe);
+      const folge = aufFertig(eingabe, zusatz);
       if (!(folge instanceof Promise)) return;
       sofort.current = true;
       setzeLaeuft(true);

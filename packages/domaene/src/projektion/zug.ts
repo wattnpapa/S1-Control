@@ -69,6 +69,9 @@ export interface Zugwahl {
   readonly id: Id;
   readonly name: string;
   readonly teileinheiten: number;
+  /** Was als Zug zählen würde: die eigene Meldung oder die Summe der Teileinheiten — für den Klartext vor der Zuordnung. */
+  readonly staerkeQuelle: StaerkeQuelle;
+  readonly gemeldeteStaerke: Staerke;
 }
 
 /**
@@ -80,12 +83,12 @@ export function moeglicheZuege(zustand: Zustand, einheitIds: readonly Id[]): rea
   const gesperrt = new Set(einheitIds.flatMap((id) => [id, ...alleTeileinheiten(zustand, id).map((e) => e.id)]));
   return Object.values(zustand.einheiten)
     .filter((e) => !gesperrt.has(e.id) && e.entfernt?.wert !== true && !e.wirksamAufgegangen)
-    .map((e) => ({ id: e.id, name: einheitName(e), teileinheiten: e.teileinheitIds.length }))
+    .map((e) => ({ id: e.id, name: einheitName(e), teileinheiten: e.teileinheitIds.length, staerkeQuelle: e.wirksameStaerkeQuelle, gemeldeteStaerke: e.gemeldeteStaerke }))
     .sort((a, b) => Number(b.teileinheiten > 0) - Number(a.teileinheiten > 0) || a.name.localeCompare(b.name, "de") || (a.id < b.id ? -1 : 1));
 }
 
 /** Der oberste Vorfahr mit `EIGEN` — bei ihm zählen die Köpfe der Einheit; fehlt, wenn keiner `EIGEN` ist. */
-function zaehlenderVorfahr(zustand: Zustand, einheit: EinheitZustand): Id | undefined {
+export function zaehlenderVorfahr(zustand: Zustand, einheit: EinheitZustand): Id | undefined {
   let oberster: Id | undefined;
   for (let id = einheit.wirksameUebergeordneteId; id !== undefined; id = zustand.einheiten[id]?.wirksameUebergeordneteId) {
     if (zustand.einheiten[id]?.wirksameStaerkeQuelle === "EIGEN") oberster = id;

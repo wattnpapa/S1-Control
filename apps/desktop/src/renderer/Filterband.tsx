@@ -66,6 +66,9 @@ export function Filterband(angaben: Filterbandangaben): React.JSX.Element | null
         </button>
       </div>
       {auswahl !== undefined && <p>{projektion.auswahlTexte(auswahl).join(" · ")}</p>}
+      {auswahl?.zugwarnungen.map((warnung) => (
+        <p key={warnung.zugId} className="filterwarnung">⚠ {projektion.zugwarnungText(warnung)}</p>
+      ))}
     </div>
   );
 }

@@ -61,6 +61,7 @@ export function gruppenhinweise(gruppe: projektion.Gruppenkopf): readonly string
     ...(gruppe.erwartet > 0 ? [kennzahlen.erwartetKurz(gruppe.erwartet)] : []),
     ...(gruppe.beendet > 0 ? [`${String(gruppe.beendet)} beendet/Rückmarsch`] : []),
     ...projektion.nichtGezaehltTexte(gruppe.nichtGezaehlt),
+    ...(gruppe.zugwarnungen.length === 0 ? [] : [`⚠ ${projektion.fehlendeKoepfeText(gruppe.zugwarnungen)} in der Ist-Stärke`]),
     ...gruppe.zahlen.map(projektion.merkmalzahlText),
   ];
 }

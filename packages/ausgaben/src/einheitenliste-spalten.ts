@@ -13,6 +13,7 @@
 import { projektion, type EigeneSpalte, type Zustand } from "@s1/domaene";
 
 import { htmlMaskieren } from "./index.js";
+import { namenszelle } from "./einheitenliste-zellen.js";
 import type { Einheitenlistendaten, Einheitenlistenzeile } from "./einheitenliste-daten.js";
 
 /** So viele eigene Spalten passen neben die sechzehn festen, ohne dass Wörter zerfallen. */
@@ -107,7 +108,7 @@ function anhangblock(daten: Einheitenlistendaten, von: number): string {
     [
       "      <tr>",
       `        <td class="nr">${String(z.nr)}</td>`,
-      `        <td class="name">${htmlMaskieren(z.einheit)}</td>`,
+      `        ${namenszelle(z)}`,
       ...eigeneWertzellen(spalten, (z.eigene ?? []).slice(von, von + JE_BLOCK)),
       "      </tr>",
     ].join("\n");

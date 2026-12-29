@@ -85,6 +85,20 @@ describe("Die Auswahlliste", () => {
     expect(blatt(mappe)).toMatch(/s="1"[^>]*><v>46273/u);
   });
 
+  it("warnt im Kopf, wenn Köpfe in der Ist-Stärke fehlen, mit und ohne Filter", () => {
+    const zustand = new Zuglage()
+      .grundlage()
+      .einheit("Z", staerke(1, 3, 20), { bezeichnung: "Technischer Zug", status: "ANMARSCH" })
+      .einheit("G", staerke(0, 2, 7), { bezeichnung: "Bergungsgruppe" })
+      .zuordnen("G", "Z")
+      .falte();
+    for (const sicht of [{}, { suche: "bergung" }]) {
+      const daten = auswahllistendaten(zustand, sicht);
+      expect(daten.warnungen).toHaveLength(1);
+      expect(auswahllisteAlsHtml(daten, KOPF)).toContain("Achtung: 9 Köpfe fehlen in der Ist-Stärke");
+    }
+  });
+
   it("sagt, wenn nichts zutrifft", () => {
     const html = auswahllisteAlsHtml(auswahllistendaten(lage(), { suche: "gibtesnicht" }), KOPF);
     expect(html).toContain("Keine Einheit erfüllt diese Bedingungen.");
@@ -96,6 +110,6 @@ describe("Die Auswahlliste", () => {
     expect(xml).toContain("Suche: „zug“");
     expect(xml).toContain("Gruppe (Organisation)");
     expect(xml).toContain("Technischer Zug");
-    expect(xml).toMatch(/<c r="M5"><v>24<\/v><\/c>/u);
+    expect(xml).toMatch(/<c r="M4"><v>24<\/v><\/c>/u);
   });
 });

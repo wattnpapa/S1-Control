@@ -23,6 +23,7 @@ import { VORWERT_WAHL, istVorwertKonflikt, mitVorwertpruefung, useEditorbasis } 
 import { useLaden } from "./laden.js";
 import { useSperreHalten, type Fremdsperren } from "./useBearbeitungssperre.js";
 import { useSchreibsperre } from "./useVerbindungsstatus.js";
+import { TEXT_ZEIT_OHNE_WECHSEL, mitZeitpunkt, type Zellzusatz } from "./Zellzeitpunkt.js";
 
 export interface OffeneZelle {
   readonly zeile: string;
@@ -36,7 +37,7 @@ export interface Zellbearbeitung {
   /** Ohne Verbindung: der Grund; „Übernehmen" ist gesperrt, der Text bleibt stehen. */
   readonly verbindungssperre: string | undefined;
   starte(zeile: Tabellenzeile, spalte: Spalte): void;
-  schreibe(zeile: Tabellenzeile, spalte: Spalte, eingabe: string): Promise<void>;
+  schreibe(zeile: Tabellenzeile, spalte: Spalte, eingabe: string, zusatz?: Zellzusatz): Promise<void>;
   verwirf(zeile: Tabellenzeile, spalte: Spalte): void;
   schliesse(): void;
 }
@@ -88,12 +89,14 @@ export function useZellbearbeitung(fremd: Fremdsperren, aufGeschrieben?: () => v
     setzeOffen(undefined);
   }
 
-  async function schreibe(zeile: Tabellenzeile, spalte: Spalte, eingabe: string): Promise<void> {
+  async function schreibe(zeile: Tabellenzeile, spalte: Spalte, eingabe: string, zusatz?: Zellzusatz): Promise<void> {
     const neu = eingabeAlsWert(spalte, eingabe);
     // Nicht schließen, nichts schreiben: Die Regel steht an der Zelle, und Escape verwirft wie immer.
     if (neu === UNGUELTIGE_EINGABE) return void setzeFehler(regelText(spalte));
     // Kein stummes Verwerfen: Der Text bleibt in der Zelle, der Grund steht dabei.
     if (verbindungssperre !== undefined) return void setzeFehler(verbindungssperre);
+    // Ein Zeitpunkt ohne Wechsel hätte nichts zu datieren; still fallen lassen hieße, er gälte.
+    if (zusatz?.statusZeit !== undefined && neu === zeile.zellen[spalte.schluessel]?.wert) return void setzeFehler(TEXT_ZEIT_OHNE_WECHSEL);
     setzeFehler(undefined);
     const zelle = zeile.zellen[spalte.schluessel];
     const schluessel = `${zeile.einheitId}/${spalte.schluessel}`;
@@ -109,7 +112,7 @@ export function useZellbearbeitung(fremd: Fremdsperren, aufGeschrieben?: () => v
       setzeOffen(undefined);
       return;
     }
-    const ergebnis = await laden.bediene(mitVorwertpruefung(entwurf));
+    const ergebnis = await laden.bediene(mitVorwertpruefung(mitZeitpunkt(entwurf, zusatz)));
     if (istVorwertKonflikt(ergebnis)) {
       // Nicht still überschreiben: Die Zelle zeigt, was der Kollege gesetzt hat; ein
       // zweites Enter gilt dann dem neu geladenen Wert und übernimmt bewusst.

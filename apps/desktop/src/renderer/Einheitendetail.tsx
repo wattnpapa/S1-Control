@@ -11,16 +11,16 @@
 
 import type { ReactNode } from "react";
 
-import { organisationTitel, ovAbwesenheit, projektion, zeitpunktText, type EinheitZustand, type Staerke, type Tabellenzeile } from "@s1/domaene";
+import { organisationTitel, ovAbwesenheitAus, projektion, zeitpunktText, type Staerke, type Tabellenzeile } from "@s1/domaene";
 
-import { dauerText } from "./Einsatzzeitentabelle.js";
 import { einheitszeichen } from "./einheitszeichen.js";
-import { useMinutenuhr } from "./Ressourcenmarken.js";
+import { dauerText, useMinutenuhr } from "./minutenuhr.js";
 import { staerkeText } from "./Tabellengliederung.js";
 import { uhrzeit } from "./Tagebuch.js";
 import { Untertabellen } from "./Untertabellen.js";
 import { useEinheitendetail, type Einheitendetail as Detail } from "./useEinheitendetail.js";
 import { Zeichen } from "./zeichen.js";
+import { Zugmarken } from "./Zugmarken.js";
 
 export interface EinheitendetailEigenschaften {
   readonly einheitId: string | undefined;
@@ -103,6 +103,8 @@ function Kopf({ zeile }: { readonly zeile: Tabellenzeile }): React.JSX.Element {
           {zeile.entfernt && " · entfernt"}
           {zeile.aufgegangen && " · zusammengeführt"}
         </p>
+        {/* Nur die Warnung: Den Zug nennt der eigene Absatz darunter. */}
+        {zeile.zugwarnung !== undefined && <Zugmarken zeile={{ ...zeile, zugTiefe: 0 }} />}
       </div>
     </header>
   );
@@ -161,9 +163,7 @@ function Zug({ detail, aufEinheit }: { readonly detail: Detail; readonly aufEinh
 }
 
 function abwesenheitText(zeile: Tabellenzeile, jetzt: string): string {
-  const feld = (wert: string | undefined): object => (wert === undefined ? {} : { wert });
-  const einheit = { ovVerlassenAm: feld(zeile.ovVerlassenAm), rueckfuehrungAm: feld(zeile.rueckfuehrungAm) } as unknown as Pick<EinheitZustand, "ovVerlassenAm" | "rueckfuehrungAm">;
-  const abwesend = ovAbwesenheit(einheit, Date.parse(jetzt));
+  const abwesend = ovAbwesenheitAus(zeile, Date.parse(jetzt));
   if (abwesend === undefined) return "";
   return `${dauerText(abwesend.von, abwesend.bis ?? jetzt)}${abwesend.bis === undefined ? "" : ", zurück"}`;
 }

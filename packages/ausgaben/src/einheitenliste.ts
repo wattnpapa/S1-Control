@@ -31,6 +31,7 @@ import {
   type Listenspalte,
 } from "./einheitenliste-spalten.js";
 import { htmlMaskieren, kopfAlsHtml, type Ausgabekopf } from "./index.js";
+import { namenszelle, statuszelle } from "./einheitenliste-zellen.js";
 import type {
   Einheitenlistenbereich,
   Einheitenlistendaten,
@@ -67,14 +68,14 @@ function einheitAlsHtml(zeile: Einheitenlistenzeile, eigene: readonly Listenspal
     `      <tr class="einheit${zeile.klasse === "erwartet" ? " erwartet" : ""}">`,
     `        ${zelle(zeile.nr, "nr")}`,
     `        ${zelle(zeile.fuest)}`,
-    `        ${zelle(zeile.einheit, "name")}`,
+    `        ${namenszelle(zeile)}`,
     `        ${zelle(zeile.organisation)}`,
     `        ${zelle(zeile.herkunft)}`,
     `        ${zelle(zeile.ebene)}`,
     `        ${zelle(zeile.erreichbarkeit)}`,
     `        ${zelle(zeile.auftraege)}`,
     `        ${zelle(zeile.geraete)}`,
-    `        ${zelle(zeile.klasse === "erwartet" ? `${zeile.status} (erwartet)` : zeile.status)}`,
+    `        ${statuszelle(zeile)}`,
     `        ${zelle(zeile.schicht)}`,
     ...staerkezellen(zeile),
     `        ${zelle(zeile.eingetroffen, "zeit")}`,
@@ -178,7 +179,7 @@ const KOPFZEILE = [
   "Führer / Erreichbarkeit",
   "Aufträge",
   "Geräte / Fahrzeuge",
-  "Status",
+  "Status / seit",
   "Schicht",
   "Fü",
   "UFü",
@@ -257,6 +258,9 @@ export const EINHEITENLISTE_STIL = [
   "    td.gesamt { font-weight: 700; }",
   "    td.nr { text-align: right; color: #666; }",
   "    td.name { font-weight: 600; }",
+  "    td.teil-1 { padding-left: 4mm !important; }",
+  "    td.teil-2 { padding-left: 7mm !important; }",
+  "    .neben { font-weight: 400; color: #444; white-space: nowrap; }",
   "    td.zeit { white-space: nowrap; }",
   "    table.summen { border-collapse: collapse; margin: 3mm 0 0; break-inside: avoid; }",
   "    table.summen th, table.summen td { border: 0.3mm solid #999; padding: 0.8mm 2mm; font-size: 9pt; }",

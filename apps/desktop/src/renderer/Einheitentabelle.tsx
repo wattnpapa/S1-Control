@@ -67,6 +67,7 @@ export type Einheitenmaske =
   | "funk"
   | "erfassungsboegen"
   | "status"
+  | "zugehoerigkeit"
   | undefined;
 
 export interface EinheitentabelleEigenschaften {

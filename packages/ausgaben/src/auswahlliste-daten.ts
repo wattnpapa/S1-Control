@@ -25,6 +25,8 @@ export interface Auswahlzeile {
   readonly herkunft: string;
   readonly bereich: string;
   readonly zug: string;
+  /** Einrücktiefe unter dem Zug, 0 ohne. */
+  readonly zugTiefe: number;
   readonly funkrufname: string;
   readonly fahrzeuge: string;
   readonly status: string;
@@ -57,6 +59,8 @@ export interface Auswahllistendaten {
   readonly ist: Staerke;
   /** Die Zählung der Auswahl als Sätze. */
   readonly zaehlung: readonly string[];
+  /** Fehlende Köpfe in der Ist-Stärke, als Sätze; auch ohne Filter. */
+  readonly warnungen: readonly string[];
   readonly eigeneSpalten: readonly EigeneSpalte[];
   readonly eigeneSummen: readonly string[];
 }
@@ -90,6 +94,7 @@ function auswahlzeile(zeile: projektion.Tabellenzeile, gruppe: string, spalten: 
     herkunft: text("herkunft"),
     bereich: zeile.abschnittName,
     zug: zeile.uebergeordnet?.name ?? "",
+    zugTiefe: zeile.zugTiefe ?? 0,
     funkrufname: text("funkrufname"),
     fahrzeuge: text("geraete"),
     status: text("status"),
@@ -148,6 +153,9 @@ export function auswahllistendaten(zustand: Zustand, sicht: Auswahlsicht): Auswa
     einheiten: tabelle.gesamtzahl,
     ist,
     zaehlung: tabelle.auswahl === undefined ? [] : projektion.auswahlTexte(tabelle.auswahl),
+    warnungen: projektion
+      .zugwarnungenBei(zustand, tabelle.zeilen.flatMap((z) => zustand.einheiten[z.einheitId] ?? []))
+      .map((warnung) => `Achtung: ${projektion.zugwarnungText(warnung)}`),
     eigeneSpalten: spalten,
     eigeneSummen: summentexte(spalten, tabelle.spaltensummen?.gesamt),
   };
