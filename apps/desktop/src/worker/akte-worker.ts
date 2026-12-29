@@ -25,7 +25,7 @@ import { uhrFuer } from "./demo/stelluhr.js";
 import { klartextFehler } from "./klartextfehler.js";
 import type { Automatikdruckeinstellung } from "./automatikdruck.js";
 import { sicherungsplatz } from "./sicherungsplatz.js";
-import type { Entwurf, Mitteilung, Ruf, Sicherungseinstellung } from "../kontrakt/index.js";
+import type { Auswahlsichtwahl, Entwurf, Mitteilung, Ruf, Sicherungseinstellung } from "../kontrakt/index.js";
 
 /** Was der Main-Prozess dem Worker beim Start mitgibt — alles serialisierbar. */
 export interface Startdaten {
@@ -82,6 +82,8 @@ export type Auftrag =
   | { readonly art: "untertabelleAnfordern"; readonly nummer: number; readonly ruf: Extract<Ruf, { art: "untertabelleAnfordern" }> }
   // Additiv (LdF P2-5): `zeitraum` schneidet die Nachweisung auf eine Schicht.
   | { readonly art: "ausgabeHtml"; readonly nummer: number; readonly ausgabe: Seitenausgabe; readonly organisation?: string; readonly zeitraum?: { readonly von?: string; readonly bis?: string } }
+  // S1-Ausbau §6: die gefilterte Sicht, je Format als Seite oder als Bytes.
+  | { readonly art: "auswahlHtml" | "auswahlXlsx"; readonly nummer: number; readonly sicht: Auswahlsichtwahl }
   | { readonly art: "auswertungXlsx"; readonly nummer: number }
   | { readonly art: "oldenburgXlsx"; readonly nummer: number }
   | { readonly art: "logFreiXlsx"; readonly nummer: number }

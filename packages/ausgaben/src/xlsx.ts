@@ -69,7 +69,7 @@ export function zellentext(text: string): string {
 }
 
 /** Eine Spalte der Ausgabe: Überschrift und ob sie eine Zahl trägt. */
-interface Ausgabespalte {
+export interface Ausgabespalte {
   readonly kopf: string;
   readonly zahl: boolean;
 }
@@ -91,7 +91,7 @@ export function spaltenname(nummer: number): string {
   return name;
 }
 
-interface Zeilenwerte {
+export interface Zeilenwerte {
   readonly werte: readonly (string | number)[];
 }
 
@@ -184,16 +184,25 @@ export function auswertungAlsXlsx(zustand: Zustand, optionen: Auswertungsoptione
     typeof zustand.einsatz?.name.wert === "string" ? zustand.einsatz.name.wert : "(ohne Namen)";
   const stand = optionen.stand ?? "";
 
+  return einblattmappe({ name: "Auswertung", titel: `${einsatzName}${stand === "" ? "" : ` — ${stand}`}`, koepfe, daten }, optionen);
+}
+
+/** Ein Blatt mit Titel-, Summen- und Kopfzeile — geteilt von Auswertung und Auswahlliste. */
+export interface Tabellenblatt {
+  readonly name: string;
+  readonly titel: string;
+  readonly koepfe: readonly Ausgabespalte[];
+  readonly daten: readonly Zeilenwerte[];
+}
+
+export function einblattmappe(blatt: Tabellenblatt, optionen: Zipoptionen): Uint8Array {
   return schreibeZip(
     [
       textEintrag("[Content_Types].xml", INHALTSTYPEN),
       textEintrag("_rels/.rels", WURZELVERWEISE),
-      textEintrag("xl/workbook.xml", arbeitsmappe("Auswertung")),
+      textEintrag("xl/workbook.xml", arbeitsmappe(blatt.name)),
       textEintrag("xl/_rels/workbook.xml.rels", MAPPENVERWEISE),
-      textEintrag(
-        "xl/worksheets/sheet1.xml",
-        baueBlatt(koepfe, daten, `${einsatzName}${stand === "" ? "" : ` — ${stand}`}`),
-      ),
+      textEintrag("xl/worksheets/sheet1.xml", baueBlatt(blatt.koepfe, blatt.daten, blatt.titel)),
     ],
     optionen,
   );

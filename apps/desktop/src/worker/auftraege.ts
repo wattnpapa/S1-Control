@@ -86,6 +86,10 @@ export async function bearbeiteAuftrag(dienst: Aktendienst, auftrag: Auftrag, st
       return dienst.untertabelle(auftrag.ruf);
     case "ausgabeHtml":
       return dienst.ausgabeHtml(auftrag.ausgabe, auftrag.organisation, auftrag.zeitraum);
+    case "auswahlHtml":
+      return dienst.auswahlHtml(auftrag.sicht);
+    case "auswahlXlsx":
+      return dienst.auswahlXlsx(auftrag.sicht);
     case "auswertungXlsx":
       return dienst.auswertungXlsx();
     case "oldenburgXlsx":

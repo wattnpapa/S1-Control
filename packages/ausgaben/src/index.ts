@@ -144,6 +144,9 @@ export {
   type Einheitenlistenzeile,
 } from "./einheitenliste-daten.js";
 // Der Funkplan (KONZEPT-FUNKPLAN.md §7) — der Aushang am Platz der Sprechfunker.
+// S1-Ausbau §6: die gefilterte, gruppierte Sicht der Einheitentabelle.
+export { auswahllisteAlsHtml, auswahllisteAlsXlsx, type Auswahlxlsxoptionen } from "./auswahlliste.js";
+export { auswahllistendaten, type Auswahllistendaten, type Auswahlsicht } from "./auswahlliste-daten.js";
 export { FUNKPLAN_FUSSNOTE, FUNKPLAN_SPALTEN, FUNKPLAN_STIL, funkplanAlsHtml, type Funkplankopf } from "./funkplan.js";
 export { VERSORGUNG_STIL, belegungAlsHtml, bestelllisteAlsHtml, kraftstofflisteAlsHtml, vorausschauAlsHtml } from "./versorgung.js";
 

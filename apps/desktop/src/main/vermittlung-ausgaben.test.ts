@@ -196,3 +196,22 @@ describe("HTML-Ausgaben für den Browser: Logistik, Kosten, Führungsorganisatio
     expect(eintraege.some((pfad) => /ausgaben\/tagebuch_.*\.html$/.test(pfad))).toBe(true);
   });
 });
+
+describe("Die gefilterte Sicht als Ausgabe (S1-Ausbau §6)", () => {
+  const sicht = { suche: "Bergung", filter: [{ merkmal: "organisation" as const, werte: ["THW"] }], gruppierung: { nach: "status" as const } };
+
+  it("trägt ihre Bedingungen über die Prozessgrenze, als Seite quer und als XLSX", async () => {
+    const drucker = merkenderDrucker();
+    const { vermittlung, akteId } = await vermittlungMitEinsatz(drucker);
+    const anfrage = { art: "ausgabeErzeugen", akteId, ausgabe: "auswahl", sicht } as const;
+    expect(zRuf.safeParse({ ...anfrage, format: "pdf" }).success).toBe(true);
+    await ruf(vermittlung, { ...anfrage, format: "pdf" });
+    expect(drucker.rufe[0]?.quer).toBe(true);
+    expect(drucker.rufe[0]?.html).toContain("Suche: „Bergung“");
+    expect(drucker.rufe[0]?.html).toContain("gruppiert nach Status");
+    const { pfad } = await ruf<{ pfad: string }>(vermittlung, { ...anfrage, format: "xlsx" });
+    expect(path.basename(pfad)).toMatch(/^auswahl_.*\.xlsx$/u);
+    const blatt = liesZip(new Uint8Array(readFileSync(pfad))).find((e) => e.pfad === "xl/worksheets/sheet1.xml");
+    expect(new TextDecoder().decode(blatt?.bytes)).toContain("Suche: „Bergung“");
+  });
+});

@@ -107,7 +107,18 @@ function sitzungsangaben(ruf: { readonly stellen?: readonly string[] | undefined
 }
 
 /** Die Seitenausgaben, deren Vorlage quer gedruckt wird. */
-const QUERFORMAT: ReadonlySet<Seitenausgabe> = new Set(["druck", "einheitenliste", "anforderungen"]);
+const QUERFORMAT: ReadonlySet<Seitenausgabe | "auswahl"> = new Set(["druck", "einheitenliste", "anforderungen", "auswahl"]);
+
+/** Der Auftrag, der die Seite rendert; die gefilterte Sicht (S1-Ausbau §6) reist mit ihren Bedingungen. */
+function seitenauftrag(ruf: Extract<Ruf, { art: "ausgabeErzeugen" }>, seite: Seitenausgabe | "auswahl"): Auftragsentwurf {
+  if (seite === "auswahl") return { art: "auswahlHtml", sicht: ruf.sicht ?? {} };
+  return {
+    art: "ausgabeHtml",
+    ausgabe: seite,
+    ...(ruf.organisation === undefined ? {} : { organisation: ruf.organisation }),
+    ...zeitraumDes(ruf),
+  };
+}
 
 /**
  * Was die Vermittlung zum Drucken braucht — und mehr nicht (M4.1).
@@ -441,9 +452,8 @@ export class Vermittlung {
     };
     const byteweg = alsBytes[ruf.ausgabe];
     if (byteweg !== undefined || ruf.format === "xlsx") {
-      const { dateiname, bytes: xlsx } = (await this.#o.hof.frage(ruf.akteId, {
-        art: byteweg ?? "auswertungXlsx",
-      })) as { dateiname: string; bytes: Uint8Array };
+      const auftrag = ruf.ausgabe === "auswahl" ? ({ art: "auswahlXlsx", sicht: ruf.sicht ?? {} } as const) : ({ art: byteweg ?? "auswertungXlsx" } as const);
+      const { dateiname, bytes: xlsx } = (await this.#o.hof.frage(ruf.akteId, auftrag)) as { dateiname: string; bytes: Uint8Array };
       const { pfad } = (await this.#o.hof.frage(ruf.akteId, {
         art: "ausgabeSchreiben",
         dateiname: `${dateiname}.xlsx`,
@@ -456,18 +466,13 @@ export class Vermittlung {
     // Was hier ankommt, ist eine der Seiten — die drei Byte-Ausgaben sind
     // oben schon zurueck. Der Zuschnitt steht im Typ und nicht in einer
     // Zusicherung: `ausgabeHtml` kennt genau die Seitenausgaben.
-    const seite = ruf.ausgabe as Seitenausgabe;
+    const seite = ruf.ausgabe as Exclude<typeof ruf.ausgabe, "auswertung" | "oldenburg" | "logfrei">;
     // FM P1-6: Der Papier-Vordruck als PDF ohne Rendering-Engine (Web-Schale)
     // ist der leere Nachrichtenvordruck aus jsPDF, dazu das HTML der übrigen
     // Vordrucke — statt einer roten Meldung in genau der Lage, in der niemand
     // experimentieren kann.
     if (seite === "papier" && ruf.format === "pdf" && this.#o.drucker === undefined) return this.#papierOhneDrucker(ruf.akteId);
-    const gerendert = (await this.#o.hof.frage(ruf.akteId, {
-      art: "ausgabeHtml",
-      ausgabe: seite,
-      ...(ruf.organisation === undefined ? {} : { organisation: ruf.organisation }),
-      ...zeitraumDes(ruf),
-    })) as { dateiname: string; html: string };
+    const gerendert = (await this.#o.hof.frage(ruf.akteId, seitenauftrag(ruf, seite))) as { dateiname: string; html: string };
 
     let bytes: Uint8Array;
     let endung: string;

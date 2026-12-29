@@ -26,6 +26,7 @@
 
 import { z } from "zod";
 
+import { TABELLENAUSWERTUNG, zAuswahlsicht } from "./auswertung.js";
 import { NACHRICHTEN_SICHTEN_LISTE } from "./nachrichtenwerte.js";
 import { zSicherungseinstellung, zSicherungsstand } from "./sicherung.js";
 import type {
@@ -55,6 +56,7 @@ import type {
 } from "@s1/domaene";
 
 export { BRUECKE, KANAL_MITTEILUNG, KANAL_RUF } from "./kanaele.js";
+export * from "./auswertung.js";
 export * from "./sicherung.js";
 
 // ---------------------------------------------------------------------------
@@ -839,6 +841,8 @@ export const zRuf = z.discriminatedUnion("art", [
     // bleibt die Antwort flach.
     gliederung: z.boolean().optional(),
     ohneLeereBereiche: z.boolean().optional(),
+    // S1-Ausbau §6: Filter und Gruppierung nach beliebigen Merkmalen; additiv.
+    ...TABELLENAUSWERTUNG,
     von: z.number().int().min(0).optional(),
     anzahl: z.number().int().min(1).max(AUSSCHNITT_MAX).optional(),
   }),
@@ -1058,6 +1062,8 @@ export const zRuf = z.discriminatedUnion("art", [
       "nachweisung",
       // Die Mappe für die Lagebesprechung (Stab-Review 2026-11-22, additiv).
       "lagevortrag",
+      // Die gefilterte, gruppierte Sicht der Einheitentabelle (S1-Ausbau §6, additiv).
+      "auswahl",
     ]),
     format: z.enum(["html", "pdf", "xlsx"]),
     /** Nur beim Druck: der Organisationsfilter „Davon Staerke“ (`Druck!S4`). */
@@ -1068,6 +1074,8 @@ export const zRuf = z.discriminatedUnion("art", [
      */
     von: z.string().max(40).optional(),
     bis: z.string().max(40).optional(),
+    /** Nur bei `auswahl`: was die Tabelle gerade zeigt. */
+    sicht: zAuswahlsicht.optional(),
   }),
 
   // Der HTML-Monitor (M4.3): eine Datei in `ausgaben\`, die sich alle sechzig

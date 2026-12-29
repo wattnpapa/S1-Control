@@ -100,6 +100,7 @@ import {
   monitorAlsHtml,
   statusAlsHtml,
   statusdaten,
+  type Ausgabekopf,
 } from "@s1/ausgaben";
 
 import {
@@ -136,6 +137,7 @@ import {
   type Sammeluebernahme,
   type Uebernahmeergebnis,
   type Untertabellenansicht,
+  type Auswahlsichtwahl,
 } from "../kontrakt/index.js";
 import { einheitWiederhergestellt, verschiebung } from "../kontrakt/bedienschritte.js";
 import { pruefeAnforderung } from "./anforderungspruefung.js";
@@ -189,6 +191,7 @@ import { Sicherung } from "./sicherung.js";
 import type { Sicherungsplatz } from "./sicherungsplatz.js";
 import { Sichterstauwaechter } from "./sichterstau.js";
 import { versorgungFuerLagebild, versorgungsansicht } from "./versorgungsprojektion.js";
+import { auswahlmappe, auswahlseite, tabellenoptionen } from "./auswahlausgabe.js";
 import { VERSORGUNGSAUSGABEN, versorgungsausgabe, type Versorgungsausgabe } from "./versorgungsausgaben.js";
 
 /**
@@ -1317,10 +1320,9 @@ export class Aktendienst {
   /** Die Einheitentabelle, gefiltert und auf den Ausschnitt beschnitten (M3.2). */
   tabelle(ruf: Extract<Ruf, { art: "tabelleAnfordern" }>): Tabellenansicht {
     const ausschnitt = projektion.einheitentabelle(this.#zustand, {
-      ...(ruf.abschnittId === undefined ? {} : { abschnittId: ruf.abschnittId }),
-      ...(ruf.suche === undefined ? {} : { suche: ruf.suche }),
-      ...(ruf.mitStillgelegten === undefined ? {} : { mitStillgelegten: ruf.mitStillgelegten }),
-      ...(ruf.status === undefined ? {} : { status: ruf.status }),
+      ...tabellenoptionen(ruf),
+      ...(ruf.zugeklappt === undefined ? {} : { zugeklappt: ruf.zugeklappt }),
+      ...(ruf.mitFilterauswahl === undefined ? {} : { mitFilterauswahl: ruf.mitFilterauswahl }),
       ...(ruf.gliederung === undefined ? {} : { gliederung: ruf.gliederung }),
       ...(ruf.ohneLeereBereiche === undefined ? {} : { ohneLeereBereiche: ruf.ohneLeereBereiche }),
       ...(ruf.von === undefined ? {} : { von: ruf.von }),
@@ -1397,13 +1399,7 @@ export class Aktendienst {
     zeitraum?: { readonly von?: string; readonly bis?: string },
   ): { dateiname: string; html: string } {
     const jetzt = new Date(this.#o.zeit());
-    const kopf = {
-      datum: this.#o.einsatzId.slice(0, 10),
-      einsatzName: alsText(this.#zustand.einsatz?.name.wert),
-      stand: `Stand: ${standText(jetzt)}`,
-      // R2-ETB P3-2: die Programmfassung im Druckkopf.
-      programmversion: this.#o.programmversion,
-    };
+    const kopf = this.#ausgabekopf(jetzt);
     const marke = dateimarke(jetzt);
     if (LISTENAUSGABEN.has(ausgabe)) {
       return listenausgabe(ausgabe as Listenausgabe, this.#zustand, this.#ereignisse, kopf, marke);
@@ -1442,6 +1438,28 @@ export class Aktendienst {
     }
     const daten = druckdaten(this.#zustand, organisation === undefined ? {} : { organisation });
     return { dateiname: `druck_${marke}`, html: druckAlsHtml(daten, kopf) };
+  }
+
+  #ausgabekopf(jetzt: Date): Ausgabekopf {
+    return {
+      datum: this.#o.einsatzId.slice(0, 10),
+      einsatzName: alsText(this.#zustand.einsatz?.name.wert),
+      stand: `Stand: ${standText(jetzt)}`,
+      // R2-ETB P3-2: die Programmfassung im Druckkopf.
+      programmversion: this.#o.programmversion,
+    };
+  }
+
+  /** Die gefilterte, gruppierte Sicht der Einheitentabelle als Seite (S1-Ausbau §6). */
+  auswahlHtml(sicht: Auswahlsichtwahl): { dateiname: string; html: string } {
+    const jetzt = new Date(this.#o.zeit());
+    return auswahlseite(this.#zustand, sicht, this.#ausgabekopf(jetzt), dateimarke(jetzt));
+  }
+
+  /** Dieselbe Sicht als XLSX. */
+  auswahlXlsx(sicht: Auswahlsichtwahl): { dateiname: string; bytes: Uint8Array } {
+    const jetzt = new Date(this.#o.zeit());
+    return auswahlmappe(this.#zustand, sicht, this.#ausgabekopf(jetzt), jetzt);
   }
 
   /** Wer eine Ausgabe erstellt: „Meier (Führungsstelle 1)“, ohne Benutzernamen nur der Platz. */
