@@ -21,6 +21,7 @@
  * - `demoverlauf.ts`    Anforderungen, Aufteilung, Änderungen, Tagebuch
  * - `demonachrichten.ts` die Nachrichten, `demonachrichtenweg.ts` ihr Weg durch die Stationen
  * - `demozug.ts`       Züge mit Teileinheiten, Statuszeit, „OV verlassen“
+ * - `demozuganlage.ts` ein Zug aus der Zugvorlage, noch im Anmarsch
  * - `demospalten.ts`   eigene Spalten und ihre Werte
  * - `demokorrekturen.ts` Korrekturen und Rücknahmen
  */
@@ -38,6 +39,7 @@ import { abschnittsschritte, einsatzschritte, fuehrungsstellenschritte } from ".
 import { verlaufsschritte } from "./demoverlauf.js";
 import { versorgungsschritte } from "./demoversorgung.js";
 import { zugschritte } from "./demozug.js";
+import { zuganlageschritte } from "./demozuganlage.js";
 import { DEMO_DAUER_MINUTEN, demozeit, type Demoschritt } from "./drehbuch.js";
 import type { Stelluhr } from "./stelluhr.js";
 
@@ -59,6 +61,7 @@ export function demoDrehbuch(einsatzId: string, beginnMs: number): Demoschritt[]
     ...kraefteschritte(zeit),
     ...schnellanlageschritte(),
     ...zugschritte(zeit),
+    ...zuganlageschritte(),
     ...funkschritte(einsatzId, zeit),
     ...versorgungsschritte(einsatzId, zeit),
     ...verlaufsschritte(zeit),
