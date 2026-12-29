@@ -127,6 +127,17 @@ Blitz-Nachricht sowie Blatt und Automatikdruck des Nachrichtenvordrucks
 oder ohne Anzeigenamen sind die Einstellungen von Anfang an offen. In der
 Web-Schale gibt der Dienst den Share vor; dort steht er nur zum Lesen.
 
+Ebenfalls dort steht die **automatische Sicherung**, ab Werk aus: „Einsatzakte
+automatisch sichern“ ankreuzen, Zielordner wählen, Takt (5 bis 240 Minuten)
+und Zahl der aufbewahrten Sicherungen angeben, auf Wunsch „Einheitenliste als
+Excel dazu“. Danach liegt nach jeder Änderung im gewählten Takt eine
+Einsatzakte als ZIP-Datei im Ordner, solange der Einsatz an diesem
+Arbeitsplatz offen ist. Einen anderen Datenträger als den Share nehmen, etwa
+einen USB-Stick. Gelingt eine Sicherung nicht, zeigt die Statuszeile
+„Sicherung gestört“ mit der Zeit der letzten gelungenen; Grund, Zielordner und
+**„Jetzt sichern“** stehen in der Diagnose. In der Web-Schale stellt der
+Dienst die Sicherung ein, die Maske zeigt sie nur.
+
 Ohne Einsatz trägt das Kopfband nur Wortbild, Zeit und das Fenstermenü; eine
 Ist-Stärke gibt es noch nicht, und ob der Share erreichbar ist, sagt die
 Zustandsmarke erst mit geöffnetem Einsatz.

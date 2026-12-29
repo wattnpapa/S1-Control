@@ -34,12 +34,20 @@ services:
     environment:
       # Wie lange ein Browser-Arbeitsplatz ohne Browser offen bleibt (Sekunden).
       S1_WEB_GNADENFRIST_S: "120"
+      # Automatische Sicherung der Einsatzakten (docs/v2/BETRIEB.md). Das Ziel
+      # gehoert auf einen anderen Datentraeger als der Share; dazu das Volume unten.
+      # S1_SICHERUNG_ZIEL: "/sicherung"
+      # S1_SICHERUNG_TAKT_MIN: "30"
+      # S1_SICHERUNG_ANZAHL: "24"
+      # S1_SICHERUNG_EXCEL: "1"
     volumes:
       - s1-daten:/daten
       # Weg A: auf dem Host eingehaengter Share
       - /mnt/s1-share:/share
       # Weg B: von Docker eingehaengter Share (Volume unten einkommentieren)
       # - s1-share:/share
+      # Ziel der automatischen Sicherung, beschreibbar fuer uid 1000
+      # - /mnt/s1-sicherung:/sicherung
 
 volumes:
   s1-daten:

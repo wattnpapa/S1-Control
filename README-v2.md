@@ -185,6 +185,10 @@ Browser aus wie ein weiterer Windows-Rechner. Der Staerke-Monitor ist unter
 | `S1_WEB_ANMELDENAME` / `S1_WEB_PASSWORT` | der gemeinsame Zugang bei `anmeldung` (Passwort mind. 12 Zeichen) | — |
 | `S1_WEB_SITZUNG_H` | Lebensdauer einer Sitzung ab letzter Nutzung, Stunden | `12` |
 | `S1_WEB_HINTER_PROXY` / `S1_WEB_SICHER` | `1`: hinter einem TLS-Proxy / Sitzungscookie immer `Secure` | — |
+| `S1_SICHERUNG_ZIEL` | vorhandener Ordner fuer die automatische Sicherung der Einsatzakten; leer = aus | — |
+| `S1_SICHERUNG_TAKT_MIN` | Takt der Sicherung in Minuten, 5 bis 240 | `30` |
+| `S1_SICHERUNG_ANZAHL` | wie viele Sicherungen je Einsatz bleiben | `24` |
+| `S1_SICHERUNG_EXCEL` | `1`: die Einheitenliste als Excel-Datei dazu | — |
 
 Im Container (`Dockerfile`, zwei Stufen; das Laufbild enthaelt nur Node und
 `out/`) sind `S1_SHARE=/share` und `S1_DATEN=/daten` vorbelegt. Die

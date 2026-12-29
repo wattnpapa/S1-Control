@@ -236,6 +236,9 @@ Was der Bediener wissen muss:
   `google-chrome` im `PATH`, oder `S1_CHROMIUM` nennt den Pfad. Findet er
   keins, steht beim Start im Protokoll „Kein Chromium gefunden“, und PDF
   geht nur als HTML mit „Drucken“.
+* **Die automatische Sicherung** stellt der Dienst ein, nicht der Browser:
+  `S1_SICHERUNG_ZIEL` und die Variablen daneben, siehe „Die automatische
+  Sicherung“. In „Dieser Arbeitsplatz“ steht sie nur zum Lesen.
 * **Was fehlt:** die Kamera, und das Programmpaket wird nicht über den
   Share eingespielt — ein Container wird durch ein neues Bild aktualisiert.
 * **Keine Anmeldung im Netz der Führungsstelle.** Wer den Dienst dort
@@ -478,6 +481,56 @@ Das Archiv ist ein gewöhnliches ZIP mit gespeicherten (nicht komprimierten)
 Einträgen und CRC-32 je Eintrag; jeder Packer kann es öffnen. Wer es von Hand
 auspackt, verliert nichts, prüft aber auch nichts.
 
+## Die automatische Sicherung
+
+Ab Werk aus. Eingeschaltet schreibt sie die Einsatzakte des geöffneten
+Einsatzes im gewählten Takt (5 bis 240 Minuten) in einen Zielordner, auf
+Wunsch mit der Einheitenliste als Excel-Datei. Das Ziel gehört auf einen
+**anderen Datenträger als der Share**, sonst fällt beides zusammen aus.
+
+```
+<einsatzId>_sicherung_<reihe>_<JJJJ-MM-TT_HHMMSS>_<marke>.zip
+<einsatzId>_einheitenliste_<reihe>_<JJJJ-MM-TT_HHMMSS>_<marke>.xlsx
+```
+
+`reihe` steht für den Arbeitsplatz: Mehrere dürfen dasselbe Ziel haben, jeder
+zählt und löscht nur seine eigenen Dateien. `marke` steht für den gesicherten
+Stand; hat sich seit der jüngsten Sicherung nichts geändert, wird nichts
+geschrieben. Eine Datei mit der Endung `.teil` ist ein abgebrochener Lauf und
+wird beim nächsten gelungenen entfernt.
+
+* **Gelöscht wird** erst nach einer gelungenen neuen Sicherung und nur, was
+  vollständig auf den eigenen Namen passt. Umbenannte Dateien bleiben liegen:
+  Wer eine Sicherung behalten will, benennt sie um oder verschiebt sie.
+  Bekommt ein Arbeitsplatz eine neue Kennung, bleibt seine alte Reihe liegen.
+* **Prüfen und zurückspielen** wie jede Einsatzakte: `s1 akte importiere`,
+  dann `s1 akte pruefe` (siehe oben).
+* **Tagebuch, Nachweisung und Vordrucke** legt nur „Einsatzakte erzeugen“ neu
+  in die Akte. Die Sicherung nimmt mit, was davon schon in `ausgaben\` liegt;
+  aus den Ereignissen lässt sich alles neu ausgeben.
+* **Gesichert wird nur ein geöffneter Einsatz.** Ist er an keinem
+  Arbeitsplatz mit eingeschalteter Sicherung offen, geschieht nichts.
+* **Fehlt das Ziel, ist es voll oder hängt es,** steht „Sicherung gestört“ in
+  der Statuszeile und der Grund in der Diagnose. Eingaben und Abgleich laufen
+  weiter; nach höchstens fünf Minuten folgt der nächste Versuch. Hängt das
+  Ziel, wartet der Lauf, und kein zweiter beginnt.
+
+In der Web-Schale kommen Ziel und Takt aus der Umgebung des Dienstes; ein
+Browser zeigt sie an und kann sie nicht ändern:
+
+| Variable | Bedeutung | Vorgabe |
+|---|---|---|
+| `S1_SICHERUNG_ZIEL` | vorhandener Ordner, im Container ein eigener Einhängepunkt; leer = aus | — |
+| `S1_SICHERUNG_TAKT_MIN` | Takt in Minuten, 5 bis 240 | `30` |
+| `S1_SICHERUNG_ANZAHL` | wie viele Sicherungen je Einsatz bleiben | `24` |
+| `S1_SICHERUNG_EXCEL` | `1`: die Einheitenliste dazu | — |
+
+Ein ungültiger Wert verhindert den Start und steht in der Meldung. Alle
+Browser schreiben eine gemeinsame Reihe (`web`). Gesichert wird, solange
+mindestens ein Browser den Einsatz offen hat. Der Ordner muss für uid 1000
+beschreibbar sein; ein Beispiel steht auskommentiert in `docker-compose.yml`,
+in die beiden anderen Compose-Dateien gehört es ebenso.
+
 ## Was der Betrieb nicht kann
 
 * **Keine automatische Installation.** Siehe oben: geholt und angeboten, nicht
@@ -490,5 +543,5 @@ auspackt, verliert nichts, prüft aber auch nichts.
 
 ## Wenn etwas klemmt
 
-Im Programm: **Nebenblätter → Diagnose.** Die sechs Störfälle stehen in
+Im Programm: **Nebenblätter → Diagnose.** Die acht Störfälle stehen in
 [KURZANLEITUNG.md](KURZANLEITUNG.md) zum Ausdrucken.
