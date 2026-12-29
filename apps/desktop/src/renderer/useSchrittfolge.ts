@@ -27,6 +27,8 @@ interface Plan {
 export interface Schrittfolge extends Pick<Anlegeversuch, "gesperrt" | "kennung" | "anzeige" | "sperre"> {
   /** Wie weit eine abgebrochene Folge kam; `undefined`, solange nichts halb geschrieben ist. */
   readonly teilweise: { readonly fertig: number; readonly gesamt: number } | undefined;
+  /** Ein eigener Schritt neben der Folge, ohne Verweis auf sie (Funkrufname nach der Anlage). */
+  readonly schreibeEinzeln: Anlegeversuch["schreibe"];
   /**
    * Schreibt die Folge; `true`, wenn alles geschrieben ist.
    *
@@ -61,5 +63,5 @@ export function useSchrittfolge(): Schrittfolge {
     [schreibeEinen],
   );
 
-  return { gesperrt: versuch.gesperrt, kennung: versuch.kennung, anzeige: versuch.anzeige, sperre: versuch.sperre, teilweise, schreibe };
+  return { gesperrt: versuch.gesperrt, kennung: versuch.kennung, anzeige: versuch.anzeige, sperre: versuch.sperre, schreibeEinzeln: schreibeEinen, teilweise, schreibe };
 }

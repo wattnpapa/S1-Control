@@ -1870,6 +1870,43 @@
       .maske fieldset.staerkequelle p {
         margin: 0;
       }
+      .maske fieldset.felderhuelle {
+        display: contents;
+      }
+      .maske fieldset.zuganlage {
+        margin: 8px 0;
+        padding: 8px 12px;
+        border: var(--rahmenbreite) solid var(--rahmen-weich);
+      }
+      .maske ul.teileinheiten {
+        display: grid;
+        gap: 2px;
+        margin: 6px 0;
+        padding: 0;
+        list-style: none;
+      }
+      .maske ul.teileinheiten li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin: 0;
+      }
+      .maske ul.teileinheiten li.abgewaehlt {
+        color: var(--text-leise);
+      }
+      .maske .teilstaerke {
+        display: flex;
+        flex: 0 0 auto;
+        gap: 4px;
+      }
+      .maske .teilstaerke input {
+        width: 3.4rem;
+        text-align: center;
+      }
+      .maske .zugsummenzeile {
+        margin: 6px 0 0;
+      }
       .maske .zahlenpaar {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));

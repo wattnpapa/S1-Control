@@ -16,11 +16,15 @@
  *
  * Über der Vorlagensuche steht die Schnellanlage (`Schnellanlage.tsx`): Ein
  * Funkrufname oder eine Kurzbezeichnung füllt die Felder vor.
+ *
+ * Ist die Vorlage ein Zug, kommen seine Teileinheiten dazu (`Zuganlage.tsx`,
+ * S1-Ausbau §3). Bricht das Anlegen mittendrin ab, sind die Felder gesperrt:
+ * Geschrieben wird dann nur noch, was fehlt.
  */
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 
-import { vorlage as vorlageNach, type Organisation } from "@s1/domaene";
+import { istZugvorlage, vorlage as vorlageNach, type Organisation } from "@s1/domaene";
 
 import { Maske } from "./Maske.js";
 import { Abschnittswahl, zahl } from "./Maskenfelder.js";
@@ -31,10 +35,10 @@ import { feldwerte, schnellzustand, vonHandGesetzt, type Schnellfeld } from "./s
 import { anlageAusVorlage, istStaerkeEingabe } from "../kontrakt/bedienschritte.js";
 import { einheitsanlage } from "../kontrakt/einheitsanlage.js";
 import type { Entwurf } from "../kontrakt/index.js";
-import { funkrufnameDerAnlage } from "../kontrakt/schnellanlage.js";
-import { neueId } from "./kennungen.js";
 import { useLaden } from "./laden.js";
-import { useAnlegeversuch, type Anlegeversuch } from "./Anlegeversuch.js";
+import { useEinheitsanlage } from "./useEinheitsanlage.js";
+import { Zuganlage } from "./Zuganlage.js";
+import { zugaenderungen, zugentwuerfe, zugwerte } from "./zuganlagewerte.js";
 
 export type Weg = "vorlage" | "frei";
 
@@ -114,66 +118,20 @@ export interface EinheitAnlegenEigenschaften {
   readonly anfangsweg?: Weg;
 }
 
-/**
- * Kennung und Reihenfolge, die ein Dialog für seine Anlage einmal vergibt.
- *
- * Bleibt die Antwort aus („Unklar, ob gespeichert"), schickt der Bediener
- * dieselbe Eingabe erneut. Mit frischer Kennung wäre das eine **zweite**
- * Einheit; mit derselben ist es dieselbe Anfrage, und der Dienst legt sie nur
- * einmal an (`web/wiederholung.ts`).
- */
-interface Anlagekennung {
-  readonly einheitId: string;
-  readonly fahrzeugId: string;
-  readonly reihenfolge: number;
-}
-
-/**
- * Schreibt die Einheit und danach, wo genannt, ihren Funkrufnamen.
- *
- * Zwei Bedienschritte, weil es zwei Ereignisse sind. Scheitert der zweite,
- * steht die Einheit schon da: Eine Wiederholung schreibt dann nur noch den
- * Funkrufnamen.
- */
-function useAnlage(aufSchliessen: () => void): {
-  readonly versuch: Anlegeversuch;
-  readonly einheitSteht: boolean;
-  readonly schreibe: (funkrufname: string, entwurf: (kennung: Anlagekennung) => Entwurf | undefined) => Promise<void>;
-} {
-  const laden = useLaden();
-  const versuch = useAnlegeversuch();
-  const steht = useRef(false);
-  const [einheitSteht, setzeEinheitSteht] = useState(false);
-
-  async function schreibe(funkrufname: string, bauEinheit: (kennung: Anlagekennung) => Entwurf | undefined): Promise<void> {
-    // Die Kennung entsteht erst beim Bestätigen: Jede Anlage bekommt ihre eigene –
-    // und behält sie, bis der Dialog schließt (siehe `Anlagekennung`).
-    const kennung = versuch.kennung<Anlagekennung>(() => ({
-      einheitId: neueId("E"),
-      fahrzeugId: neueId("F"),
-      reihenfolge: (laden.tabelle?.gesamtzahl ?? 0) + 1,
-    }));
-    if (!steht.current) {
-      const einheit = bauEinheit(kennung);
-      if (einheit === undefined || (await versuch.schreibe(einheit))?.art !== "geschrieben") return;
-      steht.current = true;
-    }
-    const funk = funkrufnameDerAnlage(kennung.einheitId, kennung.fahrzeugId, funkrufname);
-    const vollstaendig = funk === undefined || (await versuch.schreibe(funk))?.art === "geschrieben";
-    if (vollstaendig) aufSchliessen();
-    else setzeEinheitSteht(true);
-    await laden.holeTabelle();
-    await laden.holeBaum();
-  }
-
-  return { versuch, einheitSteht, schreibe };
-}
-
 function Teilweise(): React.JSX.Element {
   return (
     <p role="status" className="warnung">
       Die Einheit ist angelegt, nur der Funkrufname fehlt noch. Erneutes Bestätigen trägt ihn nach; alles andere bitte in
       der Tabelle ändern.
+    </p>
+  );
+}
+
+function Halb({ fertig, gesamt }: { readonly fertig: number; readonly gesamt: number }): React.JSX.Element {
+  return (
+    <p role="status" className="warnung">
+      {fertig} von {gesamt} Einheiten des Zuges sind angelegt. „Rest anlegen“ schreibt nur die fehlenden, nichts entsteht doppelt. „Abbrechen“ lässt die
+      angelegten stehen; „Rückgängig“ nimmt sie zusammen zurück.
     </p>
   );
 }
@@ -187,102 +145,109 @@ export function EinheitAnlegen({ abschnittId, aufSchliessen, vorbelegung, anfang
   const [ziel, setzeZiel] = useState(vorbelegung?.abschnittId ?? abschnittId ?? "");
   const { vorlageId, bezeichnung, herkunft, funkrufname } = feldwerte(schnell);
 
-  const { versuch, einheitSteht, schreibe } = useAnlage(aufSchliessen);
+  const { folge, einheitSteht, schreibe } = useEinheitsanlage(aufSchliessen);
+  const [gehalten, setzeZug] = useState(() => zugaenderungen(""));
+  const istZug = weg === "vorlage" && istZugvorlage(vorlageId);
+  // Geändertes gilt für die Vorlage, zu der es eingegeben wurde.
+  const zug = gehalten.vorlageId === vorlageId ? gehalten : zugaenderungen(vorlageId);
+  const werte = zugwerte(zug, bezeichnung, herkunft);
+  const halb = folge.teilweise !== undefined;
 
-  const vollstaendig = ziel !== "" && (weg === "frei" ? freiVollstaendig(frei, ziel) : vorlageNach(vorlageId) !== undefined);
+  const vollstaendig =
+    ziel !== "" && (weg === "frei" ? freiVollstaendig(frei, ziel) : vorlageNach(vorlageId) !== undefined && (!istZug || werte.summe !== undefined));
 
   function setzeFeld(feld: Schnellfeld, wert: string): void {
     setzeSchnell((bisher) => vonHandGesetzt(bisher, feld, wert));
   }
 
   async function bestaetige(): Promise<void> {
-    await schreibe(funkrufname, (kennung) => {
+    const angaben = { bezeichnung, organisation: vorlagenOrganisation, herkunft, ziel };
+    await schreibe(funkrufname, JSON.stringify([weg, angaben, weg === "frei" ? frei : vorlageId, istZug ? zug : null]), (kennung) => {
+      if (istZug) return zugentwuerfe(zug, angaben, kennung);
       const gemeinsam: Gemeinsam = { ...kennung, ziel, herkunft };
-      return weg === "frei"
-        ? freierEntwurf(frei, gemeinsam)
-        : vorlagenEntwurf({ vorlageId, organisation: vorlagenOrganisation, bezeichnung }, gemeinsam);
+      const einheit = weg === "frei" ? freierEntwurf(frei, gemeinsam) : vorlagenEntwurf({ vorlageId, organisation: vorlagenOrganisation, bezeichnung }, gemeinsam);
+      return einheit === undefined ? undefined : [einheit];
     });
   }
 
   return (
     <Maske
       titel={vorbelegung === undefined ? "Einheit anlegen" : `„${vorbelegung.quelle}“ kopieren`}
-      bestaetigungstext={vorbelegung === undefined ? "Einheit anlegen" : "Kopie anlegen"}
-      bereit={!versuch.gesperrt && (vollstaendig || einheitSteht)}
+      bestaetigungstext={halb ? "Rest anlegen" : istZug ? "Zug anlegen" : vorbelegung === undefined ? "Einheit anlegen" : "Kopie anlegen"}
+      bereit={!folge.gesperrt && (vollstaendig || einheitSteht)}
       aufAbbrechen={aufSchliessen}
       aufBestaetigen={bestaetige}
     >
-      {versuch.anzeige}
+      {folge.anzeige}
+      {folge.teilweise !== undefined && <Halb {...folge.teilweise} />}
       {einheitSteht && <Teilweise />}
-      <div className="spaltengruppen" role="group" aria-label="Anlegen">
-        <button
-          type="button"
-          aria-pressed={weg === "vorlage"}
-          onClick={() => {
-            setzeWeg("vorlage");
-          }}
-        >
-          Aus Vorlage
-        </button>
-        <button
-          type="button"
-          aria-pressed={weg === "frei"}
-          onClick={() => {
-            setzeWeg("frei");
-          }}
-        >
-          Ohne Vorlage
-        </button>
-      </div>
-      {weg === "vorlage" ? (
-        <>
-          <Schnellanlage
-            zustand={schnell}
-            aufZustand={setzeSchnell}
-            aufOhneVorlage={(name) => {
-              setzeFrei((bisher) => ({ ...bisher, bezeichnung: name, organisation: "THW" }));
-              setzeWeg("frei");
+      <fieldset className="felderhuelle" disabled={halb}>
+        <Wegschalter weg={weg} aufWeg={setzeWeg} />
+        {weg === "vorlage" ? (
+          <>
+            <Schnellanlage
+              zustand={schnell}
+              aufZustand={setzeSchnell}
+              aufOhneVorlage={(name) => {
+                setzeFrei((bisher) => ({ ...bisher, bezeichnung: name, organisation: "THW" }));
+                setzeWeg("frei");
+              }}
+            />
+            <AusVorlage
+              vorlageId={vorlageId}
+              organisation={vorlagenOrganisation}
+              bezeichnung={bezeichnung}
+              aufVorlage={(id) => {
+                setzeFeld("vorlageId", id);
+                setzeVorlagenOrganisation("");
+              }}
+              aufOrganisation={setzeVorlagenOrganisation}
+              aufBezeichnung={(wert) => {
+                setzeFeld("bezeichnung", wert);
+              }}
+            />
+          </>
+        ) : (
+          <FreieFelder wert={frei} aufWert={setzeFrei} />
+        )}
+        <label>
+          Herkunft
+          <input
+            value={herkunft}
+            onChange={(e) => {
+              setzeFeld("herkunft", e.target.value);
             }}
+            placeholder="z. B. THW OV Oldenburg"
           />
-          <AusVorlage
-            vorlageId={vorlageId}
-            organisation={vorlagenOrganisation}
-            bezeichnung={bezeichnung}
-            aufVorlage={(id) => {
-              setzeFeld("vorlageId", id);
-              setzeVorlagenOrganisation("");
-            }}
-            aufOrganisation={setzeVorlagenOrganisation}
-            aufBezeichnung={(wert) => {
-              setzeFeld("bezeichnung", wert);
-            }}
-          />
-        </>
-      ) : (
-        <FreieFelder wert={frei} aufWert={setzeFrei} />
-      )}
-      <label>
-        Herkunft
-        <input
-          value={herkunft}
-          onChange={(e) => {
-            setzeFeld("herkunft", e.target.value);
+        </label>
+        <Funkruffeld
+          wert={funkrufname}
+          aufWert={(wert) => {
+            setzeFeld("funkrufname", wert);
           }}
-          placeholder="z. B. THW OV Oldenburg"
         />
-      </label>
-      <Funkruffeld
-        wert={funkrufname}
-        aufWert={(wert) => {
-          setzeFeld("funkrufname", wert);
-        }}
-      />
-      <label>
-        Abschnitt
-        <Abschnittswahl wert={ziel} abschnitte={laden.baum?.baum ?? []} aufWahl={setzeZiel} />
-      </label>
+        <label>
+          Abschnitt
+          <Abschnittswahl wert={ziel} abschnitte={laden.baum?.baum ?? []} aufWahl={setzeZiel} />
+        </label>
+        {istZug && <Zuganlage aenderungen={zug} werte={werte} aufAenderungen={setzeZug} />}
+      </fieldset>
       <Anlagehinweis weg={weg} kopie={vorbelegung !== undefined} />
     </Maske>
+  );
+}
+
+/** „Aus Vorlage“ oder „Ohne Vorlage“ — zwei Knöpfe, siehe Kopf der Datei. */
+function Wegschalter({ weg, aufWeg }: { readonly weg: Weg; readonly aufWeg: (weg: Weg) => void }): React.JSX.Element {
+  return (
+    <div className="spaltengruppen" role="group" aria-label="Anlegen">
+      <button type="button" aria-pressed={weg === "vorlage"} onClick={() => aufWeg("vorlage")}>
+        Aus Vorlage
+      </button>
+      <button type="button" aria-pressed={weg === "frei"} onClick={() => aufWeg("frei")}>
+        Ohne Vorlage
+      </button>
+    </div>
   );
 }
 
