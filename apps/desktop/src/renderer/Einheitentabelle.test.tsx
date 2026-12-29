@@ -719,3 +719,28 @@ describe("Strg+N an der Einheitentabelle (Regression Stab-Review S1)", () => {
     baum.remove();
   });
 });
+
+describe("Doppelklick am unteren Fensterrand", () => {
+  const leiste = (): HTMLElement | null => screen.queryByRole("button", { name: /^Verschieben/u });
+
+  it("wartet mit der Auswahlleiste, damit der zweite Klick die Zelle trifft und nicht die Leiste", async () => {
+    await zeigeTabelle();
+    const zelleUnten = screen.getByText("Fachgruppe N");
+    fireEvent.click(zelleUnten, { detail: 1, clientY: window.innerHeight - 20 });
+    expect(leiste()).toBeNull();
+    fireEvent.click(zelleUnten, { detail: 2, clientY: window.innerHeight - 20 });
+    fireEvent.doubleClick(zelleUnten);
+    expect(screen.getByDisplayValue("Fachgruppe N")).toBeDefined();
+  });
+
+  it("zeigt sie dort nach der Doppelklickfrist und weiter oben sofort", async () => {
+    await zeigeTabelle();
+    fireEvent.click(screen.getByText("Fachgruppe N"), { detail: 1, clientY: window.innerHeight - 20 });
+    expect(leiste()).toBeNull();
+    await waitFor(() => { expect(leiste()).not.toBeNull(); });
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => { expect(leiste()).toBeNull(); });
+    fireEvent.click(screen.getByText("Bergungsgruppe 1"), { detail: 1, clientY: 100 });
+    expect(leiste()).not.toBeNull();
+  });
+});

@@ -27,7 +27,7 @@ import { Einheitenmasken } from "./Einheitenmasken.js";
 import { Untertabellen } from "./Untertabellen.js";
 import type { Tabellenansicht } from "../kontrakt/index.js";
 import { useLaden } from "./laden.js";
-import { KUERZELBEREICH_ABSCHNITTE, fokusImKuerzelbereich, kuerzel, kuerzelText, useKuerzel } from "./tastatur.js";
+import { KUERZELBEREICH_ABSCHNITTE, fokusImKuerzelbereich, useKuerzel } from "./tastatur.js";
 import { Einheitenkopf } from "./Einheitenkopf.js";
 import { Vokabelhinweis } from "./Vokabelhinweis.js";
 import { Einheitenzeile, type Zeilenumgebung } from "./Einheitenzeile.js";

@@ -217,7 +217,7 @@ export function Auswahlbereich({ markierung, gewaehlte, nurLesen, aufMaske, aufT
   const erste = gewaehlte[0];
   return (
     <>
-      <Einheitenleiste {...auswahl} />
+      {!markierung.leisteWartet && <Einheitenleiste {...auswahl} />}
       {markierung.kontext !== undefined && (
         <Einheitenkontextmenue
           {...auswahl}

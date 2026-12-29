@@ -34,7 +34,7 @@ export interface Zeilenumgebung {
   readonly zellen: Zellbearbeitung;
   readonly fremd: Fremdsperren;
   readonly auswahlwerte: { readonly [schluessel: string]: readonly Zustandswahl[] } | undefined;
-  readonly aufKlick: (einheitId: string, mitStrg: boolean) => void;
+  readonly aufKlick: (einheitId: string, ereignis: React.MouseEvent) => void;
   readonly aufKontext: (einheitId: string, ereignis: React.MouseEvent) => void;
 }
 
@@ -53,7 +53,7 @@ export function Einheitenzeile({ zeile, spalten, tiefe, mitAbschnitt, zustand, u
         .filter((klasse) => klasse !== "")
         .join(" ")}
       onClick={(ereignis) => {
-        umgebung.aufKlick(zeile.einheitId, ereignis.ctrlKey || ereignis.metaKey);
+        umgebung.aufKlick(zeile.einheitId, ereignis);
       }}
       onContextMenu={(ereignis) => {
         umgebung.aufKontext(zeile.einheitId, ereignis);
