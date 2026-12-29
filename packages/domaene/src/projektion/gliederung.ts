@@ -233,7 +233,8 @@ function alsKopf(bereich: Rohbereich, von: number): Bereichskopf {
   };
 }
 
-function einsatzsumme(zustand: Zustand, einheiten: readonly EinheitZustand[]): Einsatzsumme {
+/** Die Summe über alle übergebenen Einheiten — oberste Kopfzeile der Gliederung wie der Gruppierung. */
+export function einsatzsumme(zustand: Zustand, einheiten: readonly EinheitZustand[]): Einsatzsumme {
   const stand = zaehlstand(zustand, einheiten);
   const angefordert = einheiten.filter(
     (e) => inDerLage(e) && zustand.abschnitte[e.wirksamerAbschnittId]?.typ.wert === "ANGEFORDERT",

@@ -291,6 +291,22 @@ export {
   type EigeneSpalte,
   type Spaltenzelle,
 } from "./spalten.js";
+// S1-Ausbau §6: Filter, Gruppierung und Suche über beliebige Merkmale.
+export { FILTERMERKMALE, GRUPPENMERKMALE, OHNE_ANGABE, hintereFunkrufnummer, type Filtermerkmal, type Gruppenmerkmal } from "./einheitenmerkmale.js";
+export {
+  istPersonenmerkmal,
+  wirksameBedingungen,
+  type Bedingungstext,
+  type Einheitenkoepfe,
+  type Filterbedingung,
+  type Filterergebnis,
+  type Klassenzahl,
+  type Merkmalzahl,
+  type NichtGezaehlt,
+} from "./einheitenfilter.js";
+export { type Filterauswahl, type Filterwert } from "./filterwerte.js";
+export { type Gruppenkopf, type Gruppierungswahl, type Tabellengruppierung } from "./gruppierung.js";
+export { qualifikationenAus, type Merkmalwert } from "./qualifikation.js";
 export { einsatzzeiten, type Einsatzzeitzeile } from "./einsatzzeiten.js";
 export { ruecklauf, type Ruecklaufkopie, type Ruecklaufzeile } from "./ruecklauf.js";
 export {

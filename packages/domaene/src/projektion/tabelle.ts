@@ -48,8 +48,14 @@ import { statusSeit } from "../statuszeit.js";
 import type { Id, Staerke, Zeitpunkt } from "../werte.js";
 import type { Beobachtung, EinheitZustand, Konflikthinweis, Zustand } from "../zustand.js";
 import { abloesungDerEinheit, type Marke } from "./abloesung.js";
+import { filtere, filterergebnis, wirksameBedingungen, type Filterbedingung, type Filterergebnis } from "./einheitenfilter.js";
+import { einheitenindex } from "./einheitenindex.js";
+import { trifftSuche } from "./einheitensuche.js";
+import { filterauswahl, type Filterauswahl } from "./filterwerte.js";
 import { kontaktstand, kontaktText, type Kontaktstand } from "./funkkontakt.js";
 import { gliedereEinheiten, type Tabellengliederung } from "./gliederung.js";
+import { gruppiereEinheiten, type Gruppierungswahl, type Tabellengruppierung } from "./gruppierung.js";
+import { eingetrageneKlassen, liste } from "./qualifikation.js";
 import { rufgruppeGilt, rufgruppenAnzeige, rufgruppenAuswahl } from "./rufgruppen.js";
 import { eigeneSpalten, spaltenwerteDerEinheit, type EigeneSpalte, type Spaltenzelle } from "./spalten.js";
 import { zugangaben, type Zugangaben } from "./zug.js";
@@ -517,7 +523,7 @@ function kopierquelle(einheit: EinheitZustand): { vorlageId?: Id; herkunftName?:
 export interface Tabellenoptionen {
   /** Nur Einheiten dieses wirksamen Abschnitts. */
   readonly abschnittId?: Id;
-  /** Suchtext über Bezeichnung, Herkunft und FüSt-Kennung — ohne Groß-/Kleinschreibung. */
+  /** Suchtext ohne Groß-/Kleinschreibung; worüber gesucht wird, steht in `einheitensuche.ts`. */
   readonly suche?: string;
   /** Entfernte und aufgegangene Einheiten mitzeigen (§5.4.5). Vorbelegung: nein. */
   readonly mitStillgelegten?: boolean;
@@ -536,6 +542,14 @@ export interface Tabellenoptionen {
   readonly gliederung?: boolean;
   /** Mit `gliederung`: Bereiche ohne Zeilen weglassen. Vorbelegung: nein, wie in der Excel. */
   readonly ohneLeereBereiche?: boolean;
+  /** S1-Ausbau §6: Bedingungen über beliebige Merkmale; alle müssen zutreffen. */
+  readonly filter?: readonly Filterbedingung[];
+  /** S1-Ausbau §6: nach einem Merkmal statt nach Bereichen gruppieren; geht vor `gliederung`. */
+  readonly gruppierung?: Gruppierungswahl;
+  /** Mit `gruppierung`: Schlüssel der zugeklappten Gruppen. Ihre Zeilen fehlen, ihre Kopfzeile bleibt. */
+  readonly zugeklappt?: readonly string[];
+  /** Die Auswahl für das Filtermenü mitliefern ({@link Tabellenausschnitt.filterauswahl}). */
+  readonly mitFilterauswahl?: boolean;
   /** Ausschnitt für die Übertragung: ab welcher Zeile. */
   readonly von?: number;
   /** Ausschnitt: wie viele Zeilen höchstens. */
@@ -565,6 +579,16 @@ export interface Tabellenausschnitt {
    * Kopfzeile zwischen die Zeilen des Ausschnitts setzt.
    */
   readonly gliederung?: Tabellengliederung;
+  /** Nur mit der Option `gruppierung`: die Kopfzeilen aller Gruppen, auch der zugeklappten. */
+  readonly gruppierung?: Tabellengruppierung;
+  /**
+   * Nur, wenn Filter, Suche oder Statuswahl die Tabelle einschränken: die
+   * Bedingungen im Klartext und die Zählung der Treffer — auch der Köpfe, die
+   * nicht in der Summe stehen.
+   */
+  readonly auswahl?: Filterergebnis;
+  /** Nur mit der Option `mitFilterauswahl`. */
+  readonly filterauswahl?: readonly Filterauswahl[];
   /** S1-Ausbau §5: die sichtbaren eigenen Spalten in Anzeigereihenfolge; fehlt, solange es keine gibt. */
   readonly eigeneSpalten?: readonly EigeneSpalte[];
 }
@@ -585,26 +609,18 @@ export function einheitentabelle(
   optionen: Tabellenoptionen = {},
 ): Tabellenausschnitt {
   const suche = optionen.suche?.trim().toLocaleLowerCase("de-DE") ?? "";
-  const vorStatusfilter = Object.values(zustand.einheiten).filter((einheit) => {
+  const index = einheitenindex(zustand);
+  const bedingungen = wirksameBedingungen(optionen.filter);
+  const vorFilter = Object.values(zustand.einheiten).filter((einheit) => {
     if (optionen.mitStillgelegten !== true && (einheit.entfernt?.wert === true || einheit.wirksamAufgegangen)) {
       return false;
     }
     if (optionen.abschnittId !== undefined && einheit.wirksamerAbschnittId !== optionen.abschnittId) {
       return false;
     }
-    if (suche === "") return true;
-    const heuhaufen = [
-      einheit.bezeichnung.wert,
-      einheit.organisation.wert,
-      einheit.organisationName?.wert,
-      einheit.fuestKennung?.wert,
-      herkunftText(einheit),
-    ]
-      .filter((wert): wert is string => typeof wert === "string")
-      .join(" ")
-      .toLocaleLowerCase("de-DE");
-    return heuhaufen.includes(suche);
+    return suche === "" || trifftSuche(index, einheit, suche);
   });
+  const vorStatusfilter = filtere(index, vorFilter, bedingungen);
 
   const jeStatus: Record<string, Statuszaehler> = {};
   for (const einheit of vorStatusfilter) {
@@ -616,12 +632,9 @@ export function einheitentabelle(
   }
 
   const statuswahl = optionen.status ?? [];
-  const gefiltert =
-    statuswahl.length === 0
-      ? vorStatusfilter
-      : vorStatusfilter.filter((einheit) =>
-          statuswahl.includes(typeof einheit.status.wert === "string" ? einheit.status.wert : ""),
-        );
+  const imStatus = (einheit: EinheitZustand): boolean =>
+    statuswahl.length === 0 || statuswahl.includes(typeof einheit.status.wert === "string" ? einheit.status.wert : "");
+  const gefiltert = vorStatusfilter.filter(imStatus);
 
   // §5.3, „Sekundärsortierung“: erst `reihenfolge`, dann die Id in
   // Codepoint-Ordnung — für Einheiten wie für Abschnitte. Ohne die zweite
@@ -635,23 +648,36 @@ export function einheitentabelle(
     return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
   });
 
+  const eingeschraenkt = bedingungen.length > 0 || suche !== "" || statuswahl.length > 0;
+  const auswahl = eingeschraenkt ? filterergebnis(index, vorFilter.filter(imStatus), gefiltert, bedingungen) : undefined;
+  const gruppiert =
+    optionen.gruppierung === undefined
+      ? undefined
+      : gruppiereEinheiten(index, gefiltert, optionen.gruppierung, {
+          bedingungen,
+          ...(auswahl === undefined ? {} : { texte: auswahl.bedingungen }),
+          ...(optionen.zugeklappt === undefined ? {} : { zugeklappt: optionen.zugeklappt }),
+        });
   const gegliedert =
-    optionen.gliederung === true
+    optionen.gliederung === true && gruppiert === undefined
       ? gliedereEinheiten(zustand, gefiltert, {
           ...(optionen.abschnittId === undefined ? {} : { abschnittId: optionen.abschnittId }),
           ...(optionen.ohneLeereBereiche === undefined ? {} : { ohneLeereBereiche: optionen.ohneLeereBereiche }),
         })
       : undefined;
-  const reihe = gegliedert?.einheiten ?? gefiltert;
+  const reihe = gruppiert?.einheiten ?? gegliedert?.einheiten ?? gefiltert;
 
   const von = Math.max(0, optionen.von ?? 0);
   const anzahl = optionen.anzahl ?? reihe.length;
   return {
     zeilen: reihe.slice(von, von + anzahl).map((einheit) => tabellenzeile(zustand, einheit)),
-    gesamtzahl: reihe.length,
+    gesamtzahl: gefiltert.length,
     von,
     jeStatus,
     ...(gegliedert === undefined ? {} : { gliederung: gegliedert.gliederung }),
+    ...(gruppiert === undefined ? {} : { gruppierung: gruppiert.gruppierung }),
+    ...(auswahl === undefined ? {} : { auswahl }),
+    ...(optionen.mitFilterauswahl === true ? { filterauswahl: filterauswahl(index, vorFilter.filter(imStatus), bedingungen) } : {}),
     ...(zustand.spalten === undefined ? {} : { eigeneSpalten: eigeneSpalten(zustand) }),
   };
 }
@@ -705,6 +731,10 @@ export interface Untertabelle {
     readonly id: Id;
     readonly name: string;
     readonly rolle?: string;
+    /** Additiv (S1-Ausbau §6): wie im Bogen eingetragen, für Detailansicht und Personenliste. */
+    readonly funktionen?: readonly string[];
+    readonly zusatzqualifikationen?: readonly string[];
+    readonly fahrerlaubnisse?: readonly string[];
     readonly entfernt: boolean;
   }[];
   readonly auftraege: readonly {
@@ -738,6 +768,10 @@ function feldtext(feld: { readonly wert: unknown } | undefined): string {
 
 function textOptional(wert: unknown): string | undefined {
   return typeof wert === "string" && wert !== "" ? wert : undefined;
+}
+
+function listeOptional<K extends string>(feld: K, werte: readonly string[]): { readonly [k in K]?: readonly string[] } {
+  return werte.length === 0 ? {} : ({ [feld]: werte } as { readonly [k in K]?: readonly string[] });
 }
 
 /**
@@ -780,6 +814,9 @@ export function untertabelle(zustand: Zustand, einheitId: Id): Untertabelle {
       ...(textOptional(person.rolle?.wert) === undefined
         ? {}
         : { rolle: textOptional(person.rolle?.wert) as string }),
+      ...listeOptional("funktionen", liste(person.funktionen?.wert)),
+      ...listeOptional("zusatzqualifikationen", liste(person.zusatzqualifikationen?.wert)),
+      ...listeOptional("fahrerlaubnisse", eingetrageneKlassen(person)),
       entfernt: person.entfernt?.wert === true,
     }));
 

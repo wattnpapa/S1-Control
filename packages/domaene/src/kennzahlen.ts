@@ -21,6 +21,7 @@
 
 import { hierarchieArtTitel, zeitpunktText } from "./beschriftungen.js";
 import { funkrufnameText } from "./funkrufname.js";
+import { fahrzeugeNachEinheit, personenNachEinheit } from "./nacheinheit.js";
 import { STAERKE_NULL, staerkePlus, type Staerke, type Zeitpunkt } from "./werte.js";
 import type {
   AnforderungZustand,
@@ -253,12 +254,10 @@ interface Personenmerkmal {
 }
 
 function personenDer(zustand: Zustand, einheitId: string): Personenmerkmal[] {
-  return Object.values(zustand.personen)
-    .filter((p) => p.einheitId?.wert === einheitId && p.entfernt?.wert !== true)
-    .map((p) => ({
-      geschlecht: typeof p.geschlecht?.wert === "string" ? p.geschlecht.wert : undefined,
-      ernaehrung: typeof p.ernaehrung?.wert === "string" ? p.ernaehrung.wert : undefined,
-    }));
+  return personenNachEinheit(zustand, einheitId).map((p) => ({
+    geschlecht: typeof p.geschlecht?.wert === "string" ? p.geschlecht.wert : undefined,
+    ernaehrung: typeof p.ernaehrung?.wert === "string" ? p.ernaehrung.wert : undefined,
+  }));
 }
 
 function override(einheit: EinheitZustand, feld: string): number | undefined {
@@ -401,10 +400,7 @@ export function erreichbarkeit(einheit: EinheitZustand): string {
  */
 export function geraeteText(zustand: Zustand, einheitId: string): string {
   const nachTyp = new Map<string, number>();
-  for (const id of Object.keys(zustand.fahrzeuge).sort()) {
-    const fahrzeug = zustand.fahrzeuge[id];
-    if (fahrzeug === undefined) continue;
-    if (fahrzeug.einheitId?.wert !== einheitId || fahrzeug.entfernt?.wert === true) continue;
+  for (const fahrzeug of fahrzeugeNachEinheit(zustand, einheitId)) {
     const typ = alsText(fahrzeug.typ.wert) ?? "";
     nachTyp.set(typ, (nachTyp.get(typ) ?? 0) + 1);
   }
@@ -840,9 +836,7 @@ export function bemerkungText(zustand: Zustand, einheit: EinheitZustand): string
 export function funkrufnameDerEinheit(zustand: Zustand, einheit: EinheitZustand): string {
   const uebersteuert = alsText(einheit.funkrufnameOverride?.wert);
   if (uebersteuert !== undefined) return uebersteuert;
-  for (const id of Object.keys(zustand.fahrzeuge).sort()) {
-    const fahrzeug = zustand.fahrzeuge[id];
-    if (fahrzeug?.einheitId?.wert !== einheit.id || fahrzeug.entfernt?.wert === true) continue;
+  for (const fahrzeug of fahrzeugeNachEinheit(zustand, einheit.id)) {
     const name = funkrufnameText(fahrzeug.funkrufname?.wert);
     if (name !== undefined) return name;
   }
