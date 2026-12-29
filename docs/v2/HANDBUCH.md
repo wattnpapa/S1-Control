@@ -258,6 +258,21 @@ immer), „Gliederung nach Bereich“, „Leere Bereiche ausblenden“,
 **Filterzeile**: die Status mit ihrer Zahl, ein Klick filtert; rechts klein,
 was „Spalten“ gerade eingestellt hat.
 
+**Schnellanlage.** Auf dem Weg „Aus Vorlage“ steht über der Vorlagensuche das
+Feld **„Funkrufname oder Kurzbezeichnung“**. „Heros Musterstadt 22/51“,
+„Musterstadt 22/51“ oder „FGr N OV Musterstadt“ füllt Vorlage, Bezeichnung,
+Herkunft, Soll-Stärke und Funkrufname vor; geschrieben wird erst mit „Einheit
+anlegen“. Das erste Enter im Feld zeigt den Vorschlag, das zweite legt an.
+Was von Hand eingetragen ist, bleibt stehen; weicht der Vorschlag ab, steht
+er darunter mit „Vorschlag übernehmen“. Kann der Text mehreres meinen („FGr
+WP“ ohne Typ, die 21 für Zugtrupp oder ganzen Zug), stehen die Deutungen als
+Knöpfe da. Eine Kennzahl, die es beim THW nicht gibt, nennt die Maske, statt
+zu raten. Der Ort ist frei; einen Ortsverband aus dem Verzeichnis bestätigt
+die Maske mit seinem Landesverband. Nennt der Funkrufname ein Fahrzeug, wird
+es mit der Einheit angelegt und trägt ihn; sonst steht er an der Einheit. Das
+Feld „Funkrufname“ gibt es auch bei „Ohne Vorlage“, für jede Organisation.
+Gelesen werden nur Bezeichnungen und Funkrufnamen des THW.
+
 Stehen in der Tabelle Einheiten wie „#3 Bückeburg“, Herkunft „#1 Bückeburg
 (OBKB)“ oder Fahrzeuge „#2“, wurden sie mit einer älteren Fassung aus einem
 Erfassungsbogen übernommen: Die Zahlen sind die Codes des Bogens für
@@ -975,7 +990,7 @@ Die Führungsorganisation: Einsatzabschnitte, Unterabschnitte und was daran hän
 
 Alle Einheiten der Lage mit Stärke, Status und Zeiten — das Gegenstück zur bisherigen Stärketabelle auf Papier.
 
-**Zuerst:** Suchen (Strg+F) oder mit Strg+N eine Einheit anlegen — aus einer Vorlage (THW StAN, Feuerwehr, KatS-StAN Nds; Tippen filtert, Enter wählt) oder „Ohne Vorlage“ als freie Zeile.
+**Zuerst:** Suchen (Strg+F) oder mit Strg+N eine Einheit anlegen — aus einer Vorlage (THW StAN, Feuerwehr, KatS-StAN Nds; Tippen filtert, Enter wählt) oder „Ohne Vorlage“ als freie Zeile. Das Feld „Funkrufname oder Kurzbezeichnung“ füllt bei THW-Einheiten Vorlage, Herkunft und Funkrufname vor.
 
 **Gut zu wissen:** Eine entfernte Einheit bleibt sichtbar, wenn „mit Stillgelegten“ gewählt ist. Entfernen ist kein Löschen: Die Einheit bleibt in der Akte und im Tagebuch, nur die Summen zählen sie nicht mehr. „Gliederung“ setzt über jeden Bereich eine Kopfzeile mit Zwischensumme wie in der Stärketabelle auf Papier; die oberste Zeile ist die Ist-Stärke wie im Kopfband, erwartete Kräfte und alle erfassten Einheiten stehen daneben. Bei KatS-Vorlagen steht an der Soll-Stärke „Annahme“: Die Vorlage nennt dort keine, eingetragen ist die übliche Gliederung — am Standort prüfen. Die Spalten der Ablösung („Ablösung angefordert“ bis „Vorgesehener Auftrag“) unter „Ressourcen“ kommen aus der Ansicht „Anforderungen“ und werden dort bearbeitet; „Ablösung anfordern“ legt für die markierte Zeile eine an; „Funk …“ öffnet für sie Rufgruppen, Funkrufname, Erreichbarkeit und Funkhinweis. „Status …“ setzt für eine oder mehrere markierte Einheiten in einem Schritt Status (vorbelegt „Einsatzbereit“), auf Wunsch Abschnitt und Schicht und trägt die Eintreffzeit „jetzt“ ein, wo noch keine steht: am Meldetisch zum Einbuchen, beim Schichtwechsel für alle auf einmal. Geschrieben wird je Einheit nur, was sich ändert. „Erfassungsbögen“ speichert die Bögen aller markierten Zeilen als eine Bündeldatei nach „ausgaben“, je Einheit die jüngste Fassung; die Erfassungsbogen-App öffnet sie und druckt daraus die PDFs, auch im beendeten Einsatz. Die Marke „läuft ab“ an „Verfügbar bis“ erscheint einen Tag vor Ablauf (K18). Unter „Funk“ steht „Letzter Kontakt“: die jüngere von Funkprobe und Statusmeldung, Bernstein mit Alter, sobald sie älter ist als die Schwelle des Funkplans. „Kopieren“ (Strg+K) öffnet für die markierte Zeile die Anlegemaske mit Bezeichnung, Organisation, Ebene, Herkunft, Stärke, Abschnitt und Vorlage vorbelegt; die Kopie ist eine neue, angeforderte Einheit ohne Aufträge, Fahrzeuge, Personen und Zeiten.
 

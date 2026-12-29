@@ -18,6 +18,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { KATALOG, kennzahlen, projektion } from "@s1/domaene";
 
+import { DEMO_SCHNELLEINHEIT } from "./demoschnellanlage.js";
 import { DEMO_EINHEITEN } from "./demoeinheiten.js";
 import { demoBeginnMs, demoDrehbuch, spieleDemoEin, type Demoergebnis } from "./demoeinsatz.js";
 import { DEMO_NAME } from "./demostruktur.js";
@@ -116,6 +117,11 @@ describe("Funktionalität: Demo-Einsatz", () => {
     expect(mitBogen.length).toBeGreaterThanOrEqual(20);
     expect(Object.keys(zustand.meldungen)).toHaveLength(mitBogen.length);
     for (const einheit of mitBogen) expect(zustand.einheiten[einheit.id]?.bezeichnung.wert, einheit.bogen).toBeTruthy();
+    // Schnellanlage aus dem Funkrufnamen: Vorlage, Herkunft und Rufname stehen da, die Einheit ist noch unterwegs.
+    const schnell = zustand.einheiten[DEMO_SCHNELLEINHEIT];
+    expect(schnell?.bezeichnung.wert).toBe("FGr N Cloppenburg");
+    expect(schnell?.status.wert).toBe("ANMARSCH");
+    expect(schnell === undefined ? undefined : kennzahlen.funkrufnameDerEinheit(zustand, schnell)).toBe("Heros Cloppenburg 24/55");
     // Eine bunte Mischung: THW und mindestens sechs weitere Organisationen.
     const organisationen = new Set(kennzahlen.einheitenDerLage(zustand).map((e) => e.organisation.wert));
     expect(organisationen.has("THW")).toBe(true);

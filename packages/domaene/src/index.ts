@@ -443,9 +443,23 @@ export {
 } from "./zeichen/rueckfall.js";
 
 // Vorlagenkatalog (M1.4). Stammdatum, kein Ereignis (KONZEPT-EREIGNISSE §1.2).
-export { VORLAGENKATALOGE, type EinheitVorlage, type Vorlagenkatalog } from "./vorlagen/katalog.js";
-export { gefuellteKataloge, vorlage, vorlagen, vorlagenAus } from "./vorlagen/index.js";
+export { VORLAGENKATALOGE, type EinheitVorlage, type Vorlagenfahrzeug, type Vorlagenkatalog } from "./vorlagen/katalog.js";
+export { gefuellteKataloge, istZugvorlage, teilvorlagen, vorlage, vorlagen, vorlagenAus } from "./vorlagen/index.js";
 export { sucheVorlagen, vorlagenOrganisationen, type Vorlagenfilter } from "./vorlagen/suche.js";
+
+// Der Funkrufname als gesprochener Text — auch für Masken, die einen Vorschlag zeigen.
+export { funkrufnameText } from "./funkrufname.js";
+
+// Schnellanlage: Funkrufname oder Kurzbezeichnung → Vorschlag für die Anlagemaske (KONZEPT-S1-AUSBAU.md §4).
+export {
+  schnellvorschlag,
+  type Funkrufziel,
+  type Schnellhinweis,
+  type Schnellhinweisart,
+  type Schnellort,
+  type Schnellvorschlag,
+  type StrukturierterFunkrufname,
+} from "./schnellanlage/index.js";
 
 // STAN-Datensatz und Vorschlag (M1.4). Stammdatum, kein Ereignis (§1.2).
 export { THW_STAN, type StanEintrag } from "./stan/daten.js";

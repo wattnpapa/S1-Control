@@ -27,6 +27,7 @@
 
 import type { Organisation, Staerke, TaktischeEbene } from "../ereignis.js";
 import type { EinheitVorlage } from "./katalog.js";
+import { summiereStaerken } from "./staerkesumme.js";
 
 const KATALOG_VERSION = "1.5.0"; // Excel-Fassung, in der der Block kam (Neu!B34)
 
@@ -54,27 +55,18 @@ interface Zeile {
   readonly traeger: readonly Organisation[];
   readonly fahrzeuge: readonly Fz[];
   readonly teilVon?: string;
-  /** Nur fuer Zuege: die Ebenen ihres Blocks, deren Grundgliederung sich summiert. */
-  readonly block?: readonly TaktischeEbene[];
+  /** Nur fuer Zuege: die Kennungen der Teile ihres Blocks, deren Grundgliederung sich summiert. */
+  readonly teile?: readonly string[];
 }
 
-function summe(ebenen: readonly TaktischeEbene[]): Staerke {
-  return ebenen.reduce<Staerke>(
-    (bisher, ebene) => {
-      const teil = GRUNDGLIEDERUNG[ebene] ?? { fuehrer: 0, unterfuehrer: 0, mannschaft: 0 };
-      return {
-        fuehrer: bisher.fuehrer + teil.fuehrer,
-        unterfuehrer: bisher.unterfuehrer + teil.unterfuehrer,
-        mannschaft: bisher.mannschaft + teil.mannschaft,
-      };
-    },
-    { fuehrer: 0, unterfuehrer: 0, mannschaft: 0 },
-  );
+/** Die Grundgliederung eines Zugs: die Summe ueber die Ebenen seiner Teile. */
+function summe(teile: readonly string[]): Staerke {
+  return summiereStaerken(teile.map((id) => GRUNDGLIEDERUNG[ZEILEN.find((zeile) => zeile.id === id)?.ebene ?? "UNBESTIMMT"]));
 }
 
 function alsVorlage(zeile: Zeile): EinheitVorlage {
   const [erster] = zeile.traeger;
-  const soll = zeile.block === undefined ? GRUNDGLIEDERUNG[zeile.ebene] : summe(zeile.block);
+  const soll = zeile.teile === undefined ? GRUNDGLIEDERUNG[zeile.ebene] : summe(zeile.teile);
   return {
     id: zeile.id,
     katalog: "KATS_STAN_NDS",
@@ -87,6 +79,7 @@ function alsVorlage(zeile: Zeile): EinheitVorlage {
     ...(soll === undefined ? {} : { sollStaerke: soll, sollStaerkeAnnahme: true }),
     fahrzeuge: zeile.fahrzeuge.map(([typ, anzahl]) => ({ typ, anzahl: anzahl ?? 1 })),
     ...(zeile.teilVon === undefined ? {} : { teilVon: zeile.teilVon }),
+    ...(zeile.teile === undefined ? {} : { teile: zeile.teile }),
   };
 }
 
@@ -101,7 +94,7 @@ const ZEILEN: readonly Zeile[] = [
   { id: "kats-fgr-verses", bezeichnung: "FGr VersES", lang: "Fachgruppe Versorgung und Eigenschutz", ebene: "GRUPPE", traeger: FW,
     fahrzeuge: [["GW-L1 BTrMt"], ["Anh Marschgepäck"], ["GW-L1 Vpf"], ["Anh Kühl"], ["GW-L2 Vers"], ["KTW/RTW"]] },
   { id: "kats-fz-bs", bezeichnung: "FZ BS", lang: "Fachzug Brandschutz", ebene: "ZUG", traeger: FW,
-    block: ["ZUGTRUPP", "TRUPP", "GRUPPE", "GRUPPE"],
+    teile: ["kats-fz-bs-ztr", "kats-fz-bs-tr-log-schlauch", "kats-fz-bs-lg", "kats-fz-bs-lg"],
     fahrzeuge: [["ELW 1"], ["LF KatS", 2], ["SW KatS / GW-L2 SW"]] },
   { id: "kats-fz-bs-ztr", bezeichnung: "ZTr", lang: "Zugtrupp", ebene: "ZUGTRUPP", traeger: FW, teilVon: "kats-fz-bs",
     fahrzeuge: [["ELW 1"]] },
@@ -112,19 +105,19 @@ const ZEILEN: readonly Zeile[] = [
   // Die Excel fuehrt Zugtrupp und Loeschgruppe nur einmal (beim FZ BS); der
   // FZ TH nimmt dieselben Bausteine und eigens nur den Tr TH.
   { id: "kats-fz-th", bezeichnung: "FZ TH", lang: "Fachzug Technische Hilfe", ebene: "ZUG", traeger: FW,
-    block: ["ZUGTRUPP", "TRUPP", "GRUPPE", "GRUPPE"],
+    teile: ["kats-fz-bs-ztr", "kats-fz-th-tr-th", "kats-fz-bs-lg", "kats-fz-bs-lg"],
     fahrzeuge: [["ELW 1"], ["LF KatS", 2], ["RW/GW-L2 TH"]] },
   { id: "kats-fz-th-tr-th", bezeichnung: "Tr TH", lang: "Trupp Technische Hilfe", ebene: "TRUPP", traeger: FW, teilVon: "kats-fz-th",
     fahrzeuge: [["RW/GW-L2 TH"]] },
   { id: "kats-fz-vegbbk", bezeichnung: "FZ VegBBK", lang: "Fachzug Vegetationsbrandbekämpfung", ebene: "ZUG", traeger: FW,
-    block: ["ZUGTRUPP", "TRUPP", "TRUPP", "TRUPP", "TRUPP", "STAFFEL"],
+    teile: ["kats-fz-bs-ztr", "kats-fz-vegbbk-tr", "kats-fz-vegbbk-tr", "kats-fz-vegbbk-tr", "kats-fz-vegbbk-tr", "kats-fz-vegbbk-st-log-we"],
     fahrzeuge: [["ELW 1"], ["TLF 2000/3000", 4], ["GW-L2"]] },
   { id: "kats-fz-vegbbk-tr", bezeichnung: "Tr VegBBK", lang: "Trupp Vegetationsbrandbekämpfung", ebene: "TRUPP", traeger: FW,
     teilVon: "kats-fz-vegbbk", fahrzeuge: [["TLF 2000/3000"]] },
   { id: "kats-fz-vegbbk-st-log-we", bezeichnung: "St Log Wasserentnahme", lang: "Staffel Logistik Wasserentnahme", ebene: "STAFFEL",
     traeger: FW, teilVon: "kats-fz-vegbbk", fahrzeuge: [["GW-L2"]] },
   { id: "kats-fz-wt", bezeichnung: "FZ WT", lang: "Fachzug Wassertransport", ebene: "ZUG", traeger: FW,
-    block: ["ZUGTRUPP", "TRUPP", "TRUPP", "TRUPP", "TRUPP", "STAFFEL"],
+    teile: ["kats-fz-bs-ztr", "kats-fz-wt-tr", "kats-fz-wt-tr", "kats-fz-wt-tr", "kats-fz-wt-tr", "kats-fz-wt-st-log"],
     fahrzeuge: [["ELW 1"], ["TLF 3000", 4], ["GW-L2"]] },
   { id: "kats-fz-wt-tr", bezeichnung: "Tr WT", lang: "Trupp Wassertransport", ebene: "TRUPP", traeger: FW, teilVon: "kats-fz-wt",
     fahrzeuge: [["TLF 3000"]] },
@@ -143,7 +136,7 @@ const ZEILEN: readonly Zeile[] = [
   { id: "kats-st-pt", bezeichnung: "St PT", lang: "Staffel Patiententransport", ebene: "STAFFEL", traeger: HIORG,
     fahrzeuge: [["KTW", 3]] },
   { id: "kats-z-sb", bezeichnung: "Z SB", lang: "Zug Sanität und Betreuung", ebene: "ZUG", traeger: HIORG,
-    block: ["ZUGTRUPP", "GRUPPE", "GRUPPE"],
+    teile: ["kats-z-sb-ztr", "kats-z-sb-gr-san", "kats-z-sb-gr-bt"],
     fahrzeuge: [["ZTrKW"], ["GW San"], ["MTW"], ["GW Bt"], ["MTW Bt"], ["Anh Bt"]] },
   { id: "kats-z-sb-ztr", bezeichnung: "ZTr", lang: "Zugtrupp", ebene: "ZUGTRUPP", traeger: HIORG, teilVon: "kats-z-sb",
     fahrzeuge: [["ZTrKW"]] },

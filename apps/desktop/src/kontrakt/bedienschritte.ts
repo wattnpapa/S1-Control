@@ -189,6 +189,8 @@ export interface AnlageAusVorlage {
    * haben mehrere mögliche Träger, und die Vorlage kennt nur die Vorbelegung.
    */
   readonly organisation?: Organisation;
+  /** Eigene Bezeichnung („FGr N Musterstadt“); ohne sie gilt die der Vorlage. */
+  readonly bezeichnung?: string;
 }
 
 /**
@@ -207,7 +209,7 @@ export function anlageAusVorlage(auftrag: AnlageAusVorlage): Entwurf {
   return einheitsanlage({
     einheitId: auftrag.einheitId,
     abschnittId: auftrag.abschnittId,
-    bezeichnung: auftrag.vorlage.bezeichnung,
+    bezeichnung: auftrag.bezeichnung ?? auftrag.vorlage.bezeichnung,
     organisation: auftrag.organisation ?? auftrag.vorlage.organisation,
     ebene: auftrag.vorlage.ebene,
     staerke: auftrag.staerke ?? auftrag.vorlage.sollStaerke ?? { fuehrer: 0, unterfuehrer: 0, mannschaft: 0 },

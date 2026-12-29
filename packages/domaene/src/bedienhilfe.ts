@@ -27,7 +27,7 @@
 export const ERSTE_SCHRITTE: readonly string[] = [
   "Einsatz anlegen oder öffnen: Auf der Startseite steht die Liste der Einsätze; ein neuer Einsatz braucht nur einen Namen.",
   "Abschnitte anlegen: Im Reiter „S1“ links mit „Abschnitt anlegen“ die Einsatzabschnitte aufbauen, zum Beispiel „Einsatzort“ oder „Bereitstellungsraum“.",
-  "Einheiten melden: Mit „Aus Vorlage“ eine Einheit aus der Vorlage anlegen (Tippen sucht, Enter wählt) oder ohne Vorlage frei eintragen. Die Einheit kommt in den gewählten Abschnitt.",
+  "Einheiten melden: Mit „Aus Vorlage“ eine Einheit aus der Vorlage anlegen (Tippen sucht, Enter wählt; ein THW-Funkrufname wie „Heros Musterstadt 22/51“ füllt die Felder vor) oder ohne Vorlage frei eintragen. Die Einheit kommt in den gewählten Abschnitt.",
   "Status pflegen: In der Spalte „Status“ eine Einheit antippen oder anklicken, den neuen Status wählen und mit „Übernehmen“ bestätigen. Erst dann gilt er für alle Arbeitsplätze.",
   "Kräfte anfordern: Im Reiter „Anforderungen“ eine Anforderung anlegen, die Zusage erfassen und beim Eintreffen „Eingetroffen“ wählen.",
   "Nachlesen: Der Reiter „Einsatztagebuch“ zeigt, wer wann was getan hat. Eigene Notizen und Funkmeldungen trägt man dort mit „Eintrag hinzufügen“ ein.",
@@ -95,7 +95,7 @@ export const ANSICHTEN: readonly Ansichtshilfe[] = [
     titel: "Einheitentabelle",
     wozu: "Alle Einheiten der Lage mit Stärke, Status und Zeiten — das Gegenstück zur bisherigen Stärketabelle auf Papier.",
     zuerst:
-      "Suchen (Strg+F) oder mit Strg+N eine Einheit anlegen — aus einer Vorlage (THW StAN, Feuerwehr, KatS-StAN Nds; Tippen filtert, Enter wählt) oder „Ohne Vorlage“ als freie Zeile.",
+      "Suchen (Strg+F) oder mit Strg+N eine Einheit anlegen — aus einer Vorlage (THW StAN, Feuerwehr, KatS-StAN Nds; Tippen filtert, Enter wählt) oder „Ohne Vorlage“ als freie Zeile. Das Feld „Funkrufname oder Kurzbezeichnung“ füllt bei THW-Einheiten Vorlage, Herkunft und Funkrufname vor.",
     ueberraschung:
       "Eine entfernte Einheit bleibt sichtbar, wenn „mit Stillgelegten“ gewählt ist. Entfernen ist kein Löschen: Die Einheit bleibt in der Akte und im Tagebuch, nur die Summen zählen sie nicht mehr. " +
       "„Gliederung“ setzt über jeden Bereich eine Kopfzeile mit Zwischensumme wie in der Stärketabelle auf Papier; die oberste Zeile ist die Ist-Stärke wie im Kopfband, erwartete Kräfte und alle erfassten Einheiten stehen daneben. " +

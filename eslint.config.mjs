@@ -12,7 +12,7 @@ import tseslint from "typescript-eslint";
 //                           aufnahmeregeln.test.ts` prüft den gepinnten
 //                           Quelltext gegen Aufnahmeregel 2 und gegen die DoD
 //                           von M1.1 (kein Capacitor, kein `localStorage`).
-//   @s1/domaene   (Ring 2)  plattformneutral, darf nur @bos/eeb-format.
+//   @s1/domaene   (Ring 2)  plattformneutral, darf nur Ring 1.
 //   @s1/speicher  (Ring 3)  node: + @s1/domaene.
 //   @s1/netz      (Ring 3)  node: + @s1/domaene.
 //   @s1/ausgaben  (Ring 3)  @s1/domaene + @bos/eeb-format, kein Electron.

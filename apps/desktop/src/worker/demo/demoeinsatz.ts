@@ -15,6 +15,7 @@
  * - `demoeinheiten.ts`  die Einheitenliste (Daten, zum Austauschen)
  * - `boegen/`           die Übungsbögen, aus denen die Einheiten entstehen
  * - `demokraefte.ts`    Anmeldung mit Erfassungsbogen, Eintreffen und Verlauf je Einheit
+ * - `demoschnellanlage.ts` eine Einheit aus dem getippten Funkrufnamen
  * - `demofunk.ts`       Rufgruppen, Zuordnung, Funkproben
  * - `demoversorgung.ts` Unterbringung, Verpflegung, Sofortbedarf
  * - `demoverlauf.ts`    Anforderungen, Aufteilung, Änderungen, Tagebuch
@@ -29,6 +30,7 @@ import { funkschritte } from "./demofunk.js";
 import { korrekturschritte } from "./demokorrekturen.js";
 import { kraefteschritte } from "./demokraefte.js";
 import { nachrichtenschritte } from "./demonachrichten.js";
+import { schnellanlageschritte } from "./demoschnellanlage.js";
 import { abschnittsschritte, einsatzschritte, fuehrungsstellenschritte } from "./demostruktur.js";
 import { verlaufsschritte } from "./demoverlauf.js";
 import { versorgungsschritte } from "./demoversorgung.js";
@@ -51,6 +53,7 @@ export function demoDrehbuch(einsatzId: string, beginnMs: number): Demoschritt[]
     ...abschnittsschritte(),
     ...fuehrungsstellenschritte(zeit),
     ...kraefteschritte(zeit),
+    ...schnellanlageschritte(),
     ...funkschritte(einsatzId, zeit),
     ...versorgungsschritte(einsatzId, zeit),
     ...verlaufsschritte(zeit),
