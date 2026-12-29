@@ -530,6 +530,17 @@ function zelle(spalte: number, zeile: number, wert: Zellwert): string {
 /** Die drei Kopfzeilen: Stand, Summen, Spaltennamen. */
 const KOPFZEILEN = 3;
 
+/**
+ * Die Summe einer Zahlspalte; leer, wenn keine einzige Zeile eine Zahl trägt
+ * (eigene Spalte ohne Meldung — keine Angabe ist keine Null). Auf neun Stellen
+ * gerundet: 0,1 + 0,2 soll 0,3 sein.
+ */
+function spaltensummeDesBlatts(daten: readonly Zeilenwerte[], spalte: number): number | string {
+  const zahlen = daten.map((zeile) => zeile.werte[spalte]).filter((wert): wert is number => typeof wert === "number");
+  if (zahlen.length === 0 && daten.length > 0) return "";
+  return Number(zahlen.reduce((summe, wert) => summe + wert, 0).toFixed(9));
+}
+
 function baueBlatt(
   koepfe: readonly Ausgabespalte[],
   daten: readonly Zeilenwerte[],
@@ -545,17 +556,7 @@ function baueBlatt(
   // Zeile 2: die Summenzeile. **Werte, keine Formeln** — siehe Dateikopf.
   const summen: (string | number)[] = ["Summe über alle Zeilen"];
   for (let spalte = 1; spalte < koepfe.length; spalte += 1) {
-    if (!(koepfe[spalte] as Ausgabespalte).zahl) {
-      summen.push("");
-      continue;
-    }
-    summen.push(
-      // Auf neun Stellen gerundet: Eigene Spalten tragen auch Kommazahlen, und 0,1 + 0,2 soll 0,3 sein.
-      Number(daten.reduce((summe, zeile) => {
-        const wert = zeile.werte[spalte];
-        return summe + (typeof wert === "number" ? wert : 0);
-      }, 0).toFixed(9)),
-    );
+    summen.push((koepfe[spalte] as Ausgabespalte).zahl ? spaltensummeDesBlatts(daten, spalte) : "");
   }
   zeilenXml.push(
     `<row r="2">${summen.map((wert, stelle) => zelle(stelle + 1, 2, wert)).join("")}</row>`,

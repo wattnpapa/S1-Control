@@ -60,7 +60,7 @@ export function listenspalten(zustand: Zustand, einheitIds: readonly string[]): 
     eigeneSpalten: spalten.map((spalte, i) => ({
       name: spalte.name,
       zahl: spalte.art === "ZAHL",
-      ...(spalte.art === "ZAHL" ? { summe: summen[i] ?? "" } : {}),
+      ...(spalte.art === "ZAHL" ? { summe: summen[i] || "keine Angabe" } : {}),
     })),
   };
 }
@@ -136,14 +136,15 @@ export function anhangAlsHtml(daten: Einheitenlistendaten): string[] {
 export function spaltenstil(daten: Einheitenlistendaten): string[] {
   if ((daten.eigeneSpalten ?? []).length === 0) return [];
   return [
-    // Lange Wörter brechen um, statt die Tabelle über den Blattrand zu schieben.
-    "    table.einheitenliste .eigen { max-width: 24mm; overflow-wrap: anywhere; }",
+    // Lange Wörter brechen um, statt die Tabelle über den Blattrand zu schieben. Die
+    // Mindestbreite gehört dazu: Ohne sie dürfte der Umbruch die Spalte auf einen Buchstaben quetschen.
+    "    table.einheitenliste .eigen { min-width: 17mm; max-width: 24mm; overflow-wrap: anywhere; }",
     "    table.einheitenliste td.eigen.zahl { white-space: normal; }",
     "    .anhang { break-before: page; page-break-before: always; }",
     "    .anhang h2 { font-size: 11pt; margin: 0 0 2mm; }",
     "    table.eigenespalten { table-layout: fixed; margin: 0 0 5mm; }",
     "    table.eigenespalten th.nr { width: 9mm; }",
     "    table.eigenespalten th:nth-child(2) { width: 62mm; }",
-    "    table.eigenespalten .eigen { max-width: none; }",
+    "    table.eigenespalten .eigen { min-width: 0; max-width: none; }",
   ];
 }

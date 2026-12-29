@@ -55,6 +55,8 @@ describe("Eigene Spalten in der Einheitenliste", () => {
     expect(seite).toContain('<td class="eigen">08.09.2026 14:30</td>');
     expect(seite).toContain('Summe „Säcke“ (alle aufgeführten Einheiten)</th><td class="zahl">901,5</td>');
     expect(seite).not.toContain('class="anhang"');
+    // Umbruch an jeder Stelle nur mit Mindestbreite: Sonst druckt Chromium einen Buchstaben je Zeile.
+    expect(seite).toMatch(/\.eigen \{ min-width: 17mm; .*overflow-wrap: anywhere/);
   });
 
   it("jede Zeile hat gleich viele Zellen wie der Kopf", () => {
@@ -110,6 +112,14 @@ describe("Eigene Spalten in der Auswertung", () => {
     expect(teil(bytes, "xl/styles.xml")).toContain("yyyy");
     expect(teil(bytes, "[Content_Types].xml")).toContain("/xl/styles.xml");
     expect(teil(bytes, "xl/_rels/workbook.xml.rels")).toContain('Target="styles.xml"');
+  });
+
+  it("nennen keine Null als Summe, solange niemand etwas gemeldet hat", () => {
+    const zustand = lage(["S1", "Säcke", "ZAHL", {}]);
+    const zeile2 = /<row r="2">.*?<\/row>/.exec(teil(auswertungAlsXlsx(zustand), "xl/worksheets/sheet1.xml"))?.[0] ?? "";
+    const ohne = /<row r="2">.*?<\/row>/.exec(teil(auswertungAlsXlsx(lage()), "xl/worksheets/sheet1.xml"))?.[0];
+    expect(zeile2).toBe(ohne);
+    expect(html(zustand)).toContain("aufgeführten Einheiten)</th><td class=\"zahl\">keine Angabe</td>");
   });
 
   it("schreiben die Zeit in der Anzeigezone, im Sommer wie im Winter", () => {
