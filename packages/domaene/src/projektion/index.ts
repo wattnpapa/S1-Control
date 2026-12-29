@@ -278,6 +278,7 @@ export {
   alleTeileinheiten,
   moeglicheZuege,
   teileinheitenSumme,
+  zaehlenderVorfahr,
   zugangaben,
   zusammenfuehrungPruefen,
   type Zugangaben,

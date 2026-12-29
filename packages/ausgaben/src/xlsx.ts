@@ -29,6 +29,7 @@
 
 import { projektion, type Spalte, type Zustand } from "@s1/domaene";
 
+import { zaehltIn } from "./zughinweise.js";
 import { schreibeZip, textEintrag, type Zipoptionen } from "./zip.js";
 
 /** Die Spalte, die das Blatt „Auswertung“ der Excel zusätzlich führt (§4.4). */
@@ -72,6 +73,35 @@ export function zellentext(text: string): string {
 interface Ausgabespalte {
   readonly kopf: string;
   readonly zahl: boolean;
+  /** `true`: keine Summe in Zeile 2, weil dieselben Köpfe in zwei Zeilen stehen können. */
+  readonly ohneSumme?: boolean;
+}
+
+/**
+ * Die Spalten zu den Zügen (KONZEPT-S1-AUSBAU.md §3), ganz rechts, damit keine
+ * bestehende Spalte wandert. „Fü“, „UFü“, „He“ und „Gesamt“ tragen, was zählt;
+ * hier steht, was gemeldet ist, und wo es zählt.
+ */
+const ZUGSPALTEN: readonly Ausgabespalte[] = [
+  { kopf: "Fü gemeldet", zahl: true, ohneSumme: true },
+  { kopf: "UFü gemeldet", zahl: true, ohneSumme: true },
+  { kopf: "He gemeldet", zahl: true, ohneSumme: true },
+  { kopf: "Gesamt gemeldet", zahl: true, ohneSumme: true },
+  { kopf: "Gehört zu Zug", zahl: false },
+  { kopf: "Zählt in", zahl: false },
+];
+
+function zugwerte(zustand: Zustand, zeile: projektion.Tabellenzeile): readonly (string | number)[] {
+  const s = projektion.gemeldeteStaerkeDerZeile(zeile);
+  const einheit = zustand.einheiten[zeile.einheitId];
+  return [
+    s.fuehrer,
+    s.unterfuehrer,
+    s.mannschaft,
+    s.fuehrer + s.unterfuehrer + s.mannschaft,
+    zellentext(zeile.uebergeordnet?.name ?? ""),
+    einheit === undefined ? "" : zellentext(zaehltIn(zustand, einheit)),
+  ];
 }
 
 /**
@@ -136,7 +166,7 @@ function zeilen(zustand: Zustand, spalten: readonly Spalte[]): readonly Zeilenwe
         werte.push(zellentext(text));
       }
     }
-    return { werte };
+    return { werte: [...werte, ...zugwerte(zustand, zeile)] };
   });
 }
 
@@ -178,6 +208,7 @@ export function auswertungAlsXlsx(zustand: Zustand, optionen: Auswertungsoptione
   const koepfe: Ausgabespalte[] = [
     { kopf: SPALTE_BEREICH, zahl: false },
     ...spalten.map((spalte) => ({ kopf: spalte.kopf, zahl: istZahlenspalte(spalte) })),
+    ...ZUGSPALTEN,
   ];
   const daten = zeilen(zustand, spalten);
   const einsatzName =
@@ -538,7 +569,8 @@ function baueBlatt(
   // Zeile 2: die Summenzeile. **Werte, keine Formeln** — siehe Dateikopf.
   const summen: (string | number)[] = ["Summe über alle Zeilen"];
   for (let spalte = 1; spalte < koepfe.length; spalte += 1) {
-    if (!(koepfe[spalte] as Ausgabespalte).zahl) {
+    const kopf = koepfe[spalte] as Ausgabespalte;
+    if (!kopf.zahl || kopf.ohneSumme === true) {
       summen.push("");
       continue;
     }

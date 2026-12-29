@@ -52,19 +52,33 @@ function staerkezellen(zeile: Einheitenlistenzeile): string[] {
   return zahlen.map((zahl, i) => `        ${zelle(zahl, i === 3 ? "zahl gesamt" : "zahl")}`);
 }
 
+/** Teileinheiten rücken unter ihren Zug; steht er in einem anderen Bereich, nennt die Zeile ihn. */
+function namenszelle(zeile: Einheitenlistenzeile): string {
+  const zug = zeile.zug === undefined ? "" : `<br /><span class="neben">Zug: ${htmlMaskieren(zeile.zug)}</span>`;
+  const klasse = zeile.zugTiefe === 0 ? "name" : `name teil-${String(Math.min(zeile.zugTiefe, 2))}`;
+  return `<td class="${klasse}">${mehrzeilig(zeile.einheit)}${zug}</td>`;
+}
+
+/** Der Status mit dem Zeitpunkt, seit dem er gilt — auf Papier keine Dauer, die mit dem Druck veraltet. */
+function statuszelle(zeile: Einheitenlistenzeile): string {
+  const status = zeile.klasse === "erwartet" ? `${zeile.status} (erwartet)` : zeile.status;
+  const seit = zeile.statusSeit === "" ? "" : `<br /><span class="neben">seit ${htmlMaskieren(zeile.statusSeit)}</span>`;
+  return `<td>${mehrzeilig(status)}${seit}</td>`;
+}
+
 function einheitAlsHtml(zeile: Einheitenlistenzeile): string {
   return [
     `      <tr class="einheit${zeile.klasse === "erwartet" ? " erwartet" : ""}">`,
     `        ${zelle(zeile.nr, "nr")}`,
     `        ${zelle(zeile.fuest)}`,
-    `        ${zelle(zeile.einheit, "name")}`,
+    `        ${namenszelle(zeile)}`,
     `        ${zelle(zeile.organisation)}`,
     `        ${zelle(zeile.herkunft)}`,
     `        ${zelle(zeile.ebene)}`,
     `        ${zelle(zeile.erreichbarkeit)}`,
     `        ${zelle(zeile.auftraege)}`,
     `        ${zelle(zeile.geraete)}`,
-    `        ${zelle(zeile.klasse === "erwartet" ? `${zeile.status} (erwartet)` : zeile.status)}`,
+    `        ${statuszelle(zeile)}`,
     `        ${zelle(zeile.schicht)}`,
     ...staerkezellen(zeile),
     `        ${zelle(zeile.eingetroffen, "zeit")}`,
@@ -165,7 +179,7 @@ const KOPFZEILE = [
   "Führer / Erreichbarkeit",
   "Aufträge",
   "Geräte / Fahrzeuge",
-  "Status",
+  "Status / seit",
   "Schicht",
   "Fü",
   "UFü",
@@ -240,6 +254,9 @@ export const EINHEITENLISTE_STIL = [
   "    td.gesamt { font-weight: 700; }",
   "    td.nr { text-align: right; color: #666; }",
   "    td.name { font-weight: 600; }",
+  "    td.teil-1 { padding-left: 4mm !important; }",
+  "    td.teil-2 { padding-left: 7mm !important; }",
+  "    .neben { font-weight: 400; color: #444; white-space: nowrap; }",
   "    td.zeit { white-space: nowrap; }",
   "    table.summen { border-collapse: collapse; margin: 3mm 0 0; break-inside: avoid; }",
   "    table.summen th, table.summen td { border: 0.3mm solid #999; padding: 0.8mm 2mm; font-size: 9pt; }",

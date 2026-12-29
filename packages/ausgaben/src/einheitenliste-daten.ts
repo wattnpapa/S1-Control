@@ -20,6 +20,7 @@ import {
   EINGANG_ABSCHNITT_ID,
   abschnittstypTitel,
   projektion,
+  zeitpunktText,
   type Staerke,
   type Zustand,
 } from "@s1/domaene";
@@ -38,11 +39,17 @@ export interface Einheitenlistenzeile {
   readonly auftraege: string;
   readonly geraete: string;
   readonly status: string;
+  /** S1-Ausbau §2: seit wann der Status gilt, als Wort; leer, wenn unbekannt. */
+  readonly statusSeit: string;
   readonly schicht: string;
   readonly staerke: Staerke;
   readonly gesamt: number;
   /** Die gemeldete Stärke, wenn sie beim Zug oder bei den Teileinheiten zählt (S1-Ausbau §3); `staerke` ist dann null. */
   readonly nichtGezaehlt?: Staerke;
+  /** Einrückung unter dem Zug, wenn beide im selben Bereich stehen; sonst 0. */
+  readonly zugTiefe: number;
+  /** Der Zug, wenn die Einheit nicht unter ihm steht. */
+  readonly zug?: string;
   readonly eingetroffen: string;
   /** Die Zählklasse der einen Zählregel: Ist, erwartet oder beendet (Rückmarsch). */
   readonly klasse: "ist" | "erwartet" | "beendet" | "ausserhalb";
@@ -120,12 +127,15 @@ function listenzeile(zeile: projektion.Tabellenzeile, nr: number): Einheitenlist
     auftraege: zellentext(zeile, "auftraege"),
     geraete: zellentext(zeile, "geraete"),
     status: zellentext(zeile, "status"),
+    statusSeit: zeitpunktText(zeile.statusSeit),
     schicht: zellentext(zeile, "schicht"),
     staerke: zeile.staerke,
     gesamt: zeile.gesamt,
     ...(zeile.staerkeZaehlt === false && summe(projektion.gemeldeteStaerkeDerZeile(zeile)) > 0
       ? { nichtGezaehlt: projektion.gemeldeteStaerkeDerZeile(zeile) }
       : {}),
+    zugTiefe: zeile.zugTiefe ?? 0,
+    ...(zeile.uebergeordnet === undefined || zeile.zugTiefe !== undefined ? {} : { zug: zeile.uebergeordnet.name }),
     eingetroffen: zellentext(zeile, "eingetroffenAm"),
     klasse: zeile.zaehlklasse,
   };
