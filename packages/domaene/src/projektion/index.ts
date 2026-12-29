@@ -294,6 +294,7 @@ export {
   type EigeneSpalte,
   type Spaltenzelle,
 } from "./spalten.js";
+export { spaltensummen, type Spaltensummen, type Summenwerte } from "./spaltensummen.js";
 export { einsatzzeiten, type Einsatzzeitzeile } from "./einsatzzeiten.js";
 export { ruecklauf, type Ruecklaufkopie, type Ruecklaufzeile } from "./ruecklauf.js";
 export {

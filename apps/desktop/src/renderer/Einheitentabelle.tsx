@@ -21,7 +21,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { projektion, type Spalte, type Tabellenzeile } from "@s1/domaene";
+import { projektion, type EigeneSpalte, type Spalte, type Tabellenzeile } from "@s1/domaene";
 
 import { Einheitenmasken } from "./Einheitenmasken.js";
 import { Untertabellen } from "./Untertabellen.js";
@@ -37,6 +37,7 @@ import { useFremdsperren } from "./useBearbeitungssperre.js";
 import { useZellbearbeitung, type Zellbearbeitung } from "./useZellbearbeitung.js";
 import { StatusLeiste } from "./Statusleiste.js";
 import { istZahl } from "./Einheitenzelle.js";
+import { anzeigespalten, mitEigenenZellen } from "./EigeneSpalten.js";
 import { ohneAusgeblendete, spaltenFuerAnzeige } from "./Einheitenspalten.js";
 import { Tabellensumme } from "./Tabellensumme.js";
 import { GegliederteZeilen, type Gliederungswahl } from "./Tabellengliederung.js";
@@ -102,16 +103,21 @@ function istNurLesen(einsatzStatus: string | undefined): boolean {
   return einsatzStatus !== undefined && einsatzStatus !== "AKTIV";
 }
 
+const OHNE_EIGENE: readonly EigeneSpalte[] = [];
+
 /** Was die Tabelle aus der Ansicht des Workers liest — leer, solange keine da ist. */
 function tabellenwerte(ansicht: Tabellenansicht | undefined): {
   readonly zeilen: readonly Tabellenzeile[];
+  readonly eigene: readonly EigeneSpalte[];
   readonly gesamtzahl: number;
   readonly jeStatus: NonNullable<Tabellenansicht["jeStatus"]>;
   readonly auswahlwerte: Tabellenansicht["auswahlwerte"];
   readonly gegliedert: boolean;
 } {
+  const eigene = ansicht?.eigeneSpalten ?? OHNE_EIGENE;
   return {
-    zeilen: ansicht?.zeilen ?? [],
+    zeilen: mitEigenenZellen(ansicht?.zeilen ?? [], eigene),
+    eigene,
     gesamtzahl: ansicht?.gesamtzahl ?? 0,
     jeStatus: ansicht?.jeStatus ?? {},
     auswahlwerte: ansicht?.auswahlwerte,
@@ -196,17 +202,20 @@ export function Einheitentabelle({ abschnittId, einheitId, aufEinheit, aufTagebu
   const zellen = useZellbearbeitung(fremd, zellhinweis.erledigt);
   /** Beendet oder archiviert: Die Tabelle zeigt, schreibt aber nichts. */
   const nurLesen = istNurLesen(laden.lagebild?.einsatzStatus);
-  const tabelle = tabellenwerte(laden.tabelle);
+  const tabelle = useMemo(() => tabellenwerte(laden.tabelle), [laden.tabelle]);
 
   useTabellenfilter({ abschnittId, suche, statuswahl, gliederung: wahl.gliederung, stillgelegte: wahl.stillgelegte });
   useTabellenkuerzel({ markiert: markiert.length, maske, nurLesen, zellen, setzeMaske, hebeAuswahlAuf: markierung.hebeAuf });
 
   const { gruppen, ausgeblendet } = wahl;
+  const { zeilen, eigene } = tabelle;
   const spalten = useMemo(
-    () => spaltenFuerAnzeige(ohneAusgeblendete(projektion.spaltenDerGruppen(gruppen), ausgeblendet)),
-    [gruppen, ausgeblendet],
+    () => [
+      ...spaltenFuerAnzeige(ohneAusgeblendete(projektion.spaltenDerGruppen(gruppen), ausgeblendet)),
+      ...(gruppen.includes("EIGENE") ? anzeigespalten(eigene) : []),
+    ],
+    [gruppen, ausgeblendet, eigene],
   );
-  const { zeilen } = tabelle;
   const abschnittName = useAbschnittsname(abschnittId);
   const gewaehlte = zeilen.filter((zeile) => markiert.includes(zeile.einheitId));
 
@@ -240,11 +249,12 @@ export function Einheitentabelle({ abschnittId, einheitId, aufEinheit, aufTagebu
         wahl={statuswahl}
         aufSchalten={(status) => { setzeStatuswahl((bisher) => umgeschaltet(bisher, status)); }}
         aufAlle={() => { setzeStatuswahl([]); }}
-        zustand={spaltenzustand(wahl)}
+        zustand={spaltenzustand(wahl, eigene.length > 0)}
       />
 
       <Tabelle
         tabelle={laden.tabelle}
+        zeilen={zeilen}
         spalten={spalten}
         ansicht={{ gefiltert: [...statuswahl, suche].some((wert) => wert !== ""), mitAbschnitt }}
         zeileFuer={zeileFuer}
@@ -294,6 +304,8 @@ function einheitenzahl(gesamtzahl: number, abschnittName: string | undefined): s
 
 interface TabelleEigenschaften {
   readonly tabelle: Tabellenansicht | undefined;
+  /** Die Zeilen der Ansicht, mit den Zellen der eigenen Spalten. */
+  readonly zeilen: readonly Tabellenzeile[];
   readonly spalten: readonly Spalte[];
   readonly ansicht: {
     /** Status oder Suche schränken ein: Die Kopfzeile der Gliederung heißt dann „Auswahl“. */
@@ -305,8 +317,8 @@ interface TabelleEigenschaften {
 }
 
 /** Kopf, Zeilen (flach oder gegliedert) und Summen. */
-function Tabelle({ tabelle, spalten, ansicht, zeileFuer }: TabelleEigenschaften): React.JSX.Element {
-  const zeilen = tabelle?.zeilen ?? [];
+function Tabelle({ tabelle, zeilen, spalten, ansicht, zeileFuer }: TabelleEigenschaften): React.JSX.Element {
+  const summen = tabelle?.spaltensummen;
   const { gefiltert, mitAbschnitt } = ansicht;
   return (
     <div className="tabellenrahmen">
@@ -318,7 +330,8 @@ function Tabelle({ tabelle, spalten, ansicht, zeileFuer }: TabelleEigenschaften)
               <th
                 key={spalte.schluessel}
                 scope="col"
-                className={[istZahl(spalte) ? "zahl" : "", spalte.schluessel === "bezeichnung" ? "namensspalte" : ""].join(" ").trim() || undefined}
+                className={[istZahl(spalte) ? "zahl" : "", spalte.schluessel === "bezeichnung" ? "namensspalte" : "", spalte.gruppe === "EIGENE" ? "eigen" : ""].join(" ").trim() || undefined}
+                title={spalte.gruppe === "EIGENE" ? spalte.kopf : undefined}
               >
                 {spalte.kopf}
               </th>
@@ -333,6 +346,7 @@ function Tabelle({ tabelle, spalten, ansicht, zeileFuer }: TabelleEigenschaften)
             zeilen={zeilen}
             fenster={{ von: tabelle.von, gesamtzahl: tabelle.gesamtzahl, gefiltert }}
             spalten={spalten}
+            spaltensummen={summen}
             zeileFuer={zeileFuer}
           />
         )}
@@ -343,6 +357,7 @@ function Tabelle({ tabelle, spalten, ansicht, zeileFuer }: TabelleEigenschaften)
         <Tabellensumme
           zeilen={zeilen}
           spalten={spalten}
+          spaltensummen={summen?.gesamt}
           ausschnitt={zeilen.length !== (tabelle?.gesamtzahl ?? 0)}
           mitAbschnitt={mitAbschnitt}
         />

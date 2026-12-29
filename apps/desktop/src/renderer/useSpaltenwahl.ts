@@ -31,6 +31,12 @@ export const VORGABE_GLIEDERUNG: Readonly<Record<Fall, Gliederungswahl>> = {
   mitAbschnitt: GLIEDERUNG_AUS,
 };
 
+/**
+ * Die Gruppen ohne Zutun: die Vorbelegung der Excel und die eigenen Spalten.
+ * Wer eine anlegt, will sie sehen — an jedem Arbeitsplatz (S1-Ausbau §5).
+ */
+export const GRUPPEN_VORGABE: readonly Spaltengruppe[] = [...projektion.SICHTBARE_GRUPPEN_VORBELEGUNG, "EIGENE"];
+
 export interface Spaltenwahl {
   readonly gruppen: readonly Spaltengruppe[];
   /** Schlüssel einzeln ausgeblendeter Spalten (`EINZELN_SCHALTBAR`). */
@@ -53,7 +59,7 @@ export function umgeschaltet<T>(liste: readonly T[], wert: T): readonly T[] {
 
 export function useSpaltenwahl(mitAbschnitt: boolean): Spaltenwahl {
   const fall: Fall = mitAbschnitt ? "mitAbschnitt" : "ohneAbschnitt";
-  const [gruppen, setzeGruppen] = useState<readonly Spaltengruppe[]>(projektion.SICHTBARE_GRUPPEN_VORBELEGUNG);
+  const [gruppen, setzeGruppen] = useState<readonly Spaltengruppe[]>(GRUPPEN_VORGABE);
   const [ausgeblendet, setzeAusgeblendet] = useState<readonly string[]>(AUSGEBLENDET_VORBELEGUNG);
   const [gliederungen, setzeGliederungen] = useState(VORGABE_GLIEDERUNG);
   const [stillgelegte, setzeStillgelegte] = useState(false);
@@ -77,7 +83,7 @@ export function useSpaltenwahl(mitAbschnitt: boolean): Spaltenwahl {
       setzeStillgelegte((bisher) => !bisher);
     },
     setzeZurueck: () => {
-      setzeGruppen(projektion.SICHTBARE_GRUPPEN_VORBELEGUNG);
+      setzeGruppen(GRUPPEN_VORGABE);
       setzeAusgeblendet(AUSGEBLENDET_VORBELEGUNG);
       setzeGliederungen((bisher) => ({ ...bisher, [fall]: VORGABE_GLIEDERUNG[fall] }));
       setzeStillgelegte(false);
@@ -85,9 +91,14 @@ export function useSpaltenwahl(mitAbschnitt: boolean): Spaltenwahl {
   };
 }
 
-/** Kurz, was das Menü gerade eingestellt hat — für die Filterzeile. */
-export function spaltenzustand(wahl: Pick<Spaltenwahl, "gruppen" | "gliederung" | "stillgelegte">): string {
-  const titel = projektion.SPALTENGRUPPEN.filter((gruppe) => wahl.gruppen.includes(gruppe)).map(
+/**
+ * Kurz, was das Menü gerade eingestellt hat — für die Filterzeile.
+ *
+ * @param mitEigenen Gibt es sichtbare eigene Spalten? Ohne sie nennt die Zeile die Gruppe nicht.
+ */
+export function spaltenzustand(wahl: Pick<Spaltenwahl, "gruppen" | "gliederung" | "stillgelegte">, mitEigenen = false): string {
+  const waehlbar: readonly Spaltengruppe[] = mitEigenen ? [...projektion.SPALTENGRUPPEN, "EIGENE"] : projektion.SPALTENGRUPPEN;
+  const titel = waehlbar.filter((gruppe) => wahl.gruppen.includes(gruppe)).map(
     (gruppe) => GRUPPENTITEL[gruppe] ?? gruppe,
   );
   return [

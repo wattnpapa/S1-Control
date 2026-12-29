@@ -20,7 +20,12 @@ describe("Die Schrittbauer der eigenen Spalten", () => {
 
   it("lesen eine Eingabe in den Wert der Art; leer ist null, Unpassendes undefined", () => {
     expect(spaltenwertAus("ZAHL", "1,5")).toBe(1.5);
+    expect(spaltenwertAus("ZAHL", "1.5")).toBe(1.5);
+    expect(spaltenwertAus("ZAHL", "-3")).toBe(-3);
     expect(spaltenwertAus("ZAHL", "1.200,5")).toBeUndefined();
+    // Eintausendfünfhundert mit Tausenderpunkt darf nicht still zu 1,5 werden.
+    expect(spaltenwertAus("ZAHL", "1.500")).toBeUndefined();
+    expect(spaltenwertAus("ZAHL", "9".repeat(400))).toBeUndefined();
     expect(spaltenwertAus("ZAHL", "drei")).toBeUndefined();
     expect(spaltenwertAus("JANEIN", "Ja")).toBe(true);
     expect(spaltenwertAus("JANEIN", "n")).toBe(false);

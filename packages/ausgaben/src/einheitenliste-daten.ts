@@ -25,6 +25,8 @@ import {
   type Zustand,
 } from "@s1/domaene";
 
+import { eigeneBereichssummen, eigeneZellen, listenspalten, type Listenspalte } from "./einheitenliste-spalten.js";
+
 /** Eine Einheit der Liste — alle Zellen schon als Wort, wie sie auf dem Papier stehen. */
 export interface Einheitenlistenzeile {
   /** Laufende Nummer über die ganze Liste; auf Papier spricht man von „Zeile 17“. */
@@ -51,6 +53,8 @@ export interface Einheitenlistenzeile {
   /** Der Zug, wenn die Einheit nicht unter ihm steht. */
   readonly zug?: string;
   readonly eingetroffen: string;
+  /** Die eigenen Spalten in der Reihenfolge von `eigeneSpalten` (S1-Ausbau §5). */
+  readonly eigene?: readonly string[];
   /** Die Zählklasse der einen Zählregel: Ist, erwartet oder beendet (Rückmarsch). */
   readonly klasse: "ist" | "erwartet" | "beendet" | "ausserhalb";
 }
@@ -69,6 +73,8 @@ export interface Einheitenlistenbereich {
   readonly erwartet: number;
   /** §5.3: geht die Stärke dieses Bereichs in die Gesamtstärke ein? */
   readonly zaehlt: boolean;
+  /** Zwischensummen der eigenen Zahlspalten, leer unter allen anderen. */
+  readonly eigeneSummen?: readonly string[];
   readonly zeilen: readonly Einheitenlistenzeile[];
 }
 
@@ -89,6 +95,8 @@ export interface Einheitenlistendaten {
   readonly alleGesamt: number;
   /** Einheiten im Bereich „Einsatz beendet“: Sie stehen nicht in der Liste, ihre Zahl schon. */
   readonly beendet: number;
+  /** Die sichtbaren eigenen Spalten; fehlt, wenn es keine gibt. */
+  readonly eigeneSpalten?: readonly Listenspalte[];
 }
 
 const NULL: Staerke = { fuehrer: 0, unterfuehrer: 0, mannschaft: 0 };
@@ -114,7 +122,7 @@ function zellentext(zeile: projektion.Tabellenzeile, schluessel: string): string
 }
 
 /** Eine Tabellenzeile der Projektion als Listenzeile — nur umgepackt, nicht umgerechnet. */
-function listenzeile(zeile: projektion.Tabellenzeile, nr: number): Einheitenlistenzeile {
+function listenzeile(zeile: projektion.Tabellenzeile, nr: number, eigene: Pick<Einheitenlistenzeile, "eigene">): Einheitenlistenzeile {
   return {
     nr,
     einheitId: zeile.einheitId,
@@ -138,6 +146,7 @@ function listenzeile(zeile: projektion.Tabellenzeile, nr: number): Einheitenlist
     ...(zeile.uebergeordnet === undefined || zeile.zugTiefe !== undefined ? {} : { zug: zeile.uebergeordnet.name }),
     eingetroffen: zellentext(zeile, "eingetroffenAm"),
     klasse: zeile.zaehlklasse,
+    ...eigene,
   };
 }
 
@@ -172,7 +181,8 @@ export function einheitenlistendaten(zustand: Zustand): Einheitenlistendaten {
       gesamt: summe(k.eigeneStaerke),
       erwartet: k.erwartet,
       zaehlt: k.zaehlt,
-      zeilen: tabelle.zeilen.map((zeile) => listenzeile(zeile, (nr += 1))),
+      ...eigeneBereichssummen(tabelle),
+      zeilen: tabelle.zeilen.map((zeile) => listenzeile(zeile, (nr += 1), eigeneZellen(zeile, tabelle.eigeneSpalten))),
     });
   }
 
@@ -192,5 +202,6 @@ export function einheitenlistendaten(zustand: Zustand): Einheitenlistendaten {
     alle,
     alleGesamt: summe(alle),
     beendet: projektion.einheitentabelle(zustand, { abschnittId: ARCHIV_ABSCHNITT_ID, anzahl: 0 }).gesamtzahl,
+    ...listenspalten(zustand, zeilen.map((z) => z.einheitId)),
   };
 }
