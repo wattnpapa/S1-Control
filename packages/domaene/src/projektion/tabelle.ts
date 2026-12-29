@@ -44,12 +44,15 @@ import {
   type Zaehlklasse,
 } from "../kennzahlen.js";
 import { funkrufnameText } from "../funkrufname.js";
-import type { Id, Staerke } from "../werte.js";
+import { statusSeit } from "../statuszeit.js";
+import type { Id, Staerke, Zeitpunkt } from "../werte.js";
 import type { Beobachtung, EinheitZustand, Konflikthinweis, Zustand } from "../zustand.js";
 import { abloesungDerEinheit, type Marke } from "./abloesung.js";
 import { kontaktstand, kontaktText, type Kontaktstand } from "./funkkontakt.js";
 import { gliedereEinheiten, type Tabellengliederung } from "./gliederung.js";
 import { rufgruppeGilt, rufgruppenAnzeige, rufgruppenAuswahl } from "./rufgruppen.js";
+import { eigeneSpalten, spaltenwerteDerEinheit, type EigeneSpalte, type Spaltenzelle } from "./spalten.js";
+import { zugangaben, type Zugangaben } from "./zug.js";
 
 // ---------------------------------------------------------------------------
 // Die Spalten
@@ -190,6 +193,9 @@ export const SPALTEN: readonly Spalte[] = [
       art: "zeitpunkt", schreibt: { art: "zeitpunkt", feld: "einsatzendeAm" }, feldpfad: "einsatzendeAm" }),
   s({ schluessel: "rueckfuehrungAm", kopf: "Rückführung", excel: "V", gruppe: "RESSOURCENPLANUNG",
       art: "zeitpunkt", schreibt: { art: "zeitpunkt", feld: "rueckfuehrungAm" }, feldpfad: "rueckfuehrungAm" }),
+  // S1-Ausbau §2: keine Spalte der Excel; Grundlage der OV-Abwesenheit.
+  s({ schluessel: "ovVerlassenAm", kopf: "OV verlassen", excel: "—", gruppe: "RESSOURCENPLANUNG",
+      art: "zeitpunkt", schreibt: { art: "zeitpunkt", feld: "ovVerlassenAm" }, feldpfad: "ovVerlassenAm" }),
   s({ schluessel: "bemerkung", kopf: "Bemerkungen", excel: "W", gruppe: "RESSOURCENPLANUNG",
       art: "text", schreibt: { art: "stammdaten", feld: "bemerkung" }, feldpfad: "bemerkung" }),
 
@@ -277,13 +283,14 @@ export interface Zelle {
   readonly wanduhr?: string;
 }
 
-export interface Tabellenzeile {
+export interface Tabellenzeile extends Partial<Zugangaben> {
   readonly einheitId: Id;
   readonly abschnittId: Id;
   /** Der Name des wirksamen Abschnitts — die Kopfzelle „FüSt.“ der Excel liest sich als Wort, nicht als Kennung. */
   readonly abschnittName: string;
   readonly reihenfolge: number;
   readonly anzeige: string;
+  /** Was in Summen eingeht; null, wenn die Köpfe beim Zug oder bei den Teileinheiten zählen. */
   readonly staerke: Staerke;
   readonly gesamt: number;
   /** Die Zählklasse nach der einen Zählregel (`kennzahlen.zaehlklasse`): Ist, erwartet, beendet. */
@@ -314,6 +321,23 @@ export interface Tabellenzeile {
    * die Zeile kopiert, braucht den Namen allein.
    */
   readonly herkunftName?: string;
+  /** S1-Ausbau §2: seit wann der Status gilt (`statusSeit`). */
+  readonly statusSeit?: Zeitpunkt;
+  /** S1-Ausbau §2: Grundlage der OV-Abwesenheit (`ovAbwesenheit` rechnet mit der Uhr der Anzeige). */
+  readonly ovVerlassenAm?: Zeitpunkt;
+  readonly rueckfuehrungAm?: Zeitpunkt;
+  /** S1-Ausbau §5: die Werte der sichtbaren eigenen Spalten; fehlt, solange es keine Spalte gibt. */
+  readonly eigeneWerte?: { readonly [spalteId: string]: Spaltenzelle };
+}
+
+/**
+ * Die gemeldete Stärke einer Zeile — was die Zelle zeigt und was Aufteilen,
+ * Zusammenführen und Stärkeänderung als gesehenen Wert schreiben. `staerke`
+ * ist bei einer nicht zählenden Einheit null und dafür falsch. Die
+ * Zugangaben fehlen nur an Zeilen, die nicht aus {@link tabellenzeile} kommen.
+ */
+export function gemeldeteStaerkeDerZeile(zeile: Pick<Tabellenzeile, "staerke" | "gemeldeteStaerke">): Staerke {
+  return zeile.gemeldeteStaerke ?? zeile.staerke;
 }
 
 function beobachtung(einheit: EinheitZustand, feld: string): Beobachtung<unknown> | undefined {
@@ -393,7 +417,8 @@ export function tabellenzeile(zustand: Zustand, einheit: EinheitZustand): Tabell
     }
     if (sp.schluessel === "staerke") {
       zellen[sp.schluessel] = {
-        text: staerkeText(einheit.wirksameStaerke),
+        // Die gemeldete Zahl, auch wenn sie nicht zählt (`staerkeZaehlt`).
+        text: staerkeText(einheit.gemeldeteStaerke),
         wert: einheit.staerke.wert,
         umstritten: umstritten.has(`${pfad}/staerke`),
         ...(einheit.staerke.wanduhr === undefined ? {} : { wanduhr: einheit.staerke.wanduhr }),
@@ -443,6 +468,20 @@ export function tabellenzeile(zustand: Zustand, einheit: EinheitZustand): Tabell
     ...(abloesung === undefined ? {} : { abloesung: abloesung.marke }),
     ...(kontakt === undefined ? {} : { letzterKontakt: kontakt }),
     ...kopierquelle(einheit),
+    ...zugangaben(zustand, einheit),
+    ...zeitangaben(einheit),
+    ...(zustand.spalten === undefined ? {} : { eigeneWerte: spaltenwerteDerEinheit(zustand, einheit) }),
+  };
+}
+
+function zeitangaben(einheit: EinheitZustand): Pick<Tabellenzeile, "statusSeit" | "ovVerlassenAm" | "rueckfuehrungAm"> {
+  const seit = statusSeit(einheit);
+  const verlassen = einheit.ovVerlassenAm?.wert;
+  const rueck = einheit.rueckfuehrungAm?.wert;
+  return {
+    ...(seit === undefined ? {} : { statusSeit: seit }),
+    ...(typeof verlassen === "string" ? { ovVerlassenAm: verlassen } : {}),
+    ...(typeof rueck === "string" ? { rueckfuehrungAm: rueck } : {}),
   };
 }
 
@@ -526,6 +565,8 @@ export interface Tabellenausschnitt {
    * Kopfzeile zwischen die Zeilen des Ausschnitts setzt.
    */
   readonly gliederung?: Tabellengliederung;
+  /** S1-Ausbau §5: die sichtbaren eigenen Spalten in Anzeigereihenfolge; fehlt, solange es keine gibt. */
+  readonly eigeneSpalten?: readonly EigeneSpalte[];
 }
 
 /**
@@ -611,6 +652,7 @@ export function einheitentabelle(
     von,
     jeStatus,
     ...(gegliedert === undefined ? {} : { gliederung: gegliedert.gliederung }),
+    ...(zustand.spalten === undefined ? {} : { eigeneSpalten: eigeneSpalten(zustand) }),
   };
 }
 

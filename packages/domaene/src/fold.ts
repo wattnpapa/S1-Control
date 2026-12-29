@@ -57,6 +57,10 @@ import {
   type EreignisId,
 } from "./ereignis.js";
 import { baueNachrichten } from "./fold-nachricht.js";
+import { spaltenwertHinweise } from "./fold-spalten.js";
+import { leiteZuegeAb, type Zugeingang } from "./fold-zug.js";
+import { loeseZyklen } from "./fold-zyklen.js";
+import { SPALTENARTEN, STAERKE_QUELLEN } from "./zug-werte.js";
 import { hlcAlsText, vergleicheHlc, type Hlc } from "./hlc.js";
 import { KATALOG, grundPasst, type Katalogeintrag } from "./katalog/index.js";
 import {
@@ -951,6 +955,8 @@ const OFFENE_BEREICHE: ReadonlyMap<string, ReadonlySet<string>> = new Map([
   ["einheit.schicht", new Set<string>(SCHICHTEN)],
   ["einheit.organisation", new Set<string>(ORGANISATIONEN)],
   ["einheit.ebene", new Set<string>(TAKTISCHE_EBENEN)],
+  ["einheit.staerkeQuelle", new Set<string>(STAERKE_QUELLEN)],
+  ["spalte.art", new Set<string>(SPALTENARTEN)],
   ["abschnitt.typ", new Set<string>(ABSCHNITTSTYPEN)],
   ["rufgruppe.betriebsart", new Set<string>(RUFGRUPPE_BETRIEBSARTEN)],
   // Nachrichten N1; Mittel und Verteiler in den Vermerken prüft `fold-nachricht.ts`.
@@ -971,6 +977,12 @@ interface Zeitregel {
 
 /** So weit darf der Einsatzbeginn vor dem Anlegen liegen, ohne Hinweis: sieben Tage. */
 const BEGINN_RUECKWAERTS_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * So weit darf die Abfahrt am Standort zurückliegen: sieben Tage. Sie wird beim
+ * Einbuchen oder erst zur Ablösung nachgetragen, oft Tage nach der Abfahrt.
+ */
+const ABFAHRT_RUECKWAERTS_MS = 7 * 24 * 60 * 60 * 1000;
 
 /**
  * Die fachlichen Zeiten des Katalogs und ihre Klasse (§2.5, Auflage 12).
@@ -997,6 +1009,7 @@ const ZEITEN: ReadonlyMap<string, Zeitregel> = new Map<string, Zeitregel>([
   ["einheit.eingetroffenAm", { klasse: "IST" as const }],
   ["einheit.einsatzendeAm", { klasse: "IST" as const }],
   ["einheit.rueckfuehrungAm", { klasse: "IST" as const }],
+  ["einheit.ovVerlassenAm", { klasse: "IST" as const, rueckwaertsMs: ABFAHRT_RUECKWAERTS_MS }],
   ["einheit.verfuegbarBis", { klasse: "PLAN" as const }],
   ["auftrag.von", { klasse: "IST" as const }],
   ["auftrag.bis", { klasse: "PLAN" as const }],
@@ -1069,6 +1082,8 @@ const FREMDREFERENZEN: ReadonlyMap<string, string> = new Map([
   ["einheit.unterkunftId", "unterkunft"],
   ["abschnitt.ausgabestelleId", "ausgabestelle"],
   ["bestellung.ausgabestelleId", "ausgabestelle"],
+  // S1-Ausbau §3: der Zug einer Teileinheit.
+  ["einheit.uebergeordneteEinheitId", "einheit"],
   ["einheit.rufgruppeId", "rufgruppe"],
   // Funkplan F2: eine Liste — jede Kennung wird für sich geprüft.
   ["einheit.weitereRufgruppenIds", "rufgruppe"],
@@ -1157,75 +1172,6 @@ function alsDatensammlung<T>(quelle: ReadonlyMap<string, T>): { readonly [id: st
 
 function leereSammlung<T>(): { readonly [id: string]: T } {
   return Object.create(null) as Record<string, T>;
-}
-
-/**
- * Loest die Zyklen im Abschnittswald auf (§5.3.1, Auflage 10).
- *
- * **Die Regel wirkt auf das abgeleitete Feld, nicht auf die Beobachtung.**
- * `parentId` behaelt seinen Gewinner samt HLC; hier faellt nur die Kante mit
- * der **groessten** HLC eines Zyklus aus, und der Abschnitt haengt an der
- * Wurzel. Setzte die Regel `parentId` selbst zurueck, gewaenne eine spaeter
- * eintreffende Umhaengung mit kleinerer HLC gegen ein leeres Feld, und ein
- * Client aus dem Schnappschuss kaeme zu einem anderen Baum als der volle Fold.
- *
- * Die groessere HLC weicht, weil sie die juengere Handlung ist und
- * deterministisch waehlbar. An die Wurzel, weil der gesehene Vorher-Wert dem
- * Feld einen Wert gaebe, den kein Ereignis dieser HLC gesetzt hat — die Wurzel
- * ist der einzige Wert, der immer existiert und keinen Zyklus schliessen kann.
- *
- * Terminierung: In einem Elternzeiger-Wald sind Zyklen knoten- und
- * kantendisjunkt; das Loesen einer Kante erzeugt keinen neuen.
- */
-function loeseZyklen(
-  kanten: ReadonlyMap<string, Feld<unknown>>,
-  hinweise: Konflikthinweis[],
-): Set<string> {
-  const gefallen = new Set<string>();
-  const farbe = new Map<string, "laeuft" | "fertig">();
-
-  const elternteil = (id: string): string | undefined => {
-    if (gefallen.has(id)) return undefined;
-    const wert = kanten.get(id)?.wert;
-    return typeof wert === "string" && kanten.has(wert) ? wert : undefined;
-  };
-
-  for (const start of [...kanten.keys()].sort(vergleicheNachCodepunkt)) {
-    if (farbe.get(start) === "fertig") continue;
-    const pfad: string[] = [];
-    let laufend: string | undefined = start;
-    while (laufend !== undefined && farbe.get(laufend) !== "fertig") {
-      if (farbe.get(laufend) === "laeuft") {
-        // Ein Zyklus: alles ab dem ersten Auftreten von `laufend`.
-        const zyklus = pfad.slice(pfad.indexOf(laufend));
-        let schwaechste = zyklus[0] as string;
-        for (const id of zyklus) {
-          const a = kanten.get(id) as Feld<unknown>;
-          const b = kanten.get(schwaechste) as Feld<unknown>;
-          const nachHlc = vergleicheHlc(a.hlc, b.hlc);
-          const groesser =
-            nachHlc !== 0
-              ? nachHlc > 0
-              : vergleicheNachCodepunkt(a.durch ?? "", b.durch ?? "") > 0;
-          if (groesser) schwaechste = id;
-        }
-        const kante = kanten.get(schwaechste) as Feld<unknown>;
-        gefallen.add(schwaechste);
-        hinweise.push({
-          art: "zyklusAufgeloest",
-          feldpfad: `abschnitt/${schwaechste}/parentId`,
-          ereignis: kante.durch ?? "",
-          gewuenschterParentId: kante.wert as string,
-        });
-        break;
-      }
-      farbe.set(laufend, "laeuft");
-      pfad.push(laufend);
-      laufend = elternteil(laufend);
-    }
-    for (const id of pfad) farbe.set(id, "fertig");
-  }
-  return gefallen;
 }
 
 /** Wie eine Aufloesungskette endet (§5.3.2 Nr. 3). */
@@ -1499,7 +1445,7 @@ export function materialisiere(faltung: Faltung): Zustand {
   for (const id of [EINGANG_ABSCHNITT_ID, ARCHIV_ABSCHNITT_ID]) {
     if (!elternKanten.has(id)) elternKanten.set(id, { wert: null, hlc: SYSTEM_HLC });
   }
-  const gefalleneKanten = loeseZyklen(elternKanten, hinweise);
+  const gefalleneKanten = loeseZyklen(elternKanten, (id) => `abschnitt/${id}/parentId`, hinweise);
   for (const [id, kante] of elternKanten) {
     const vorhanden = abschnitte.get(id);
     if (vorhanden === undefined || vorhanden.systemAbschnitt === true) continue;
@@ -1692,6 +1638,19 @@ export function materialisiere(faltung: Faltung): Zustand {
     rechnerisch.set(kante.gegenseite, staerkePlus(ziel, kante.gesehen));
   }
 
+  // S1-Ausbau §3: Züge und Teileinheiten. Erst jetzt, weil die Zählregel die
+  // fertige eigene Stärke und die wirksamen Zusammenführungen braucht.
+  const zugeingang = new Map<string, Zugeingang>();
+  for (const [id, entitaet] of einheitenGebaut) {
+    zugeingang.set(id, {
+      uebergeordnet: entitaet.felder.get("uebergeordneteEinheitId"),
+      staerkeQuelle: entitaet.felder.get("staerkeQuelle")?.wert,
+      gemeldeteStaerke: staerkeGeklemmt(rechnerisch.get(id) as StaerkeRechnerisch),
+      stillgelegt: entfernte.has(id) || zuwachsKanteWirksam(id),
+    });
+  }
+  const zuege = leiteZuegeAb(zugeingang, hinweise);
+
   const einheiten = new Map<string, unknown>();
   for (const [id, entitaet] of einheitenGebaut) {
     const gemeldet = entitaet.felder.get("abschnittId")?.wert;
@@ -1755,7 +1714,7 @@ export function materialisiere(faltung: Faltung): Zustand {
       logistik: (entitaet.werte["logistik"] as Record<string, unknown>) ?? leereSammlung(),
       wirksamerAbschnittId,
       wirksameStaerkeRechnerisch: summe,
-      wirksameStaerke: staerkeGeklemmt(summe),
+      ...zuege.get(id),
       wirksamAufgegangen,
       zaehlt:
         !entfernt &&
@@ -2009,6 +1968,9 @@ export function materialisiere(faltung: Faltung): Zustand {
     }
   }
 
+  // --- Eigene Spalten (S1-Ausbau §5) --------------------------------------
+  hinweise.push(...spaltenwertHinweise(einheitenGebaut, gebaut.get("spalte") ?? new Map<string, GebauteEntitaet>()));
+
   // --- Die Barriere `EinsatzArchiviert` (§7) ------------------------------
   const archivierungen = new Map<string, ArchivierungZustand>();
   let massgeblich: { id: EreignisId; hlc: Hlc } | undefined;
@@ -2228,6 +2190,7 @@ export function materialisiere(faltung: Faltung): Zustand {
   const ausgabestellen = sammlung("ausgabestelle");
   const bestellungen = sammlung("bestellung");
   const rufgruppen = sammlung("rufgruppe");
+  const spalten = sammlung("spalte");
   // Fachlage (Stab-Review 2026-11-22): jede Sammlung nur, wenn es Einträge gibt.
   const fachlage: Record<string, unknown> = {};
   for (const [entitaet, name] of Object.entries(FACHLAGE_SAMMLUNGEN)) {
@@ -2255,6 +2218,7 @@ export function materialisiere(faltung: Faltung): Zustand {
     ...(bestellungen.size === 0 ? {} : { bestellungen: alsDatensammlung(bestellungen) as Zustand["bestellungen"] }),
     ...(rufgruppen.size === 0 ? {} : { rufgruppen: alsDatensammlung(rufgruppen) as Zustand["rufgruppen"] }),
     ...(nachrichten.size === 0 ? {} : { nachrichten: alsDatensammlung(nachrichten) as Zustand["nachrichten"] }),
+    ...(spalten.size === 0 ? {} : { spalten: alsDatensammlung(spalten) as Zustand["spalten"] }),
     ...(fachlage as Fachlagesammlungen),
     hinweise: geordnet,
     unbekannt,

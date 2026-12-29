@@ -56,6 +56,8 @@ export type Entitaetsart =
   | "material"
   | "pressemitteilung"
   | "stoerung"
+  // Eigene Spalten (S1-Ausbau §5, `schemata-spalten.ts`).
+  | "spalte"
   | "archivierungen";
 
 /**
@@ -514,6 +516,21 @@ export const KATALOG_EINTRAEGE: readonly Katalogeintrag[] = [
       entitaet: "stoerung", idFeld: "stoerungId", klasse: "ADDITIV", ohneUndo: true }),
   e({ typ: "StoerungGeaendert", form: "a", schema: S.StoerungGeaendert, nutzlastVersion: 1,
       entitaet: "stoerung", idFeld: "stoerungId", feld: ausNutzlast("feld"), klasse: "LWW_FELD" }),
+  // Eigene Spalten (KONZEPT-S1-AUSBAU.md §5): Entfernen blendet aus, die Werte
+  // bleiben an der Einheit unter `spaltenwerte/<spalteId>`.
+  e({ typ: "SpalteAngelegt", form: "b", schema: S.SpalteAngelegt, nutzlastVersion: 1,
+      entitaet: "spalte", idFeld: "spalteId", klasse: "ADDITIV", gegenereignis: "SpalteEntfernt" }),
+  e({ typ: "SpalteGeaendert", form: "a", schema: S.SpalteGeaendert, nutzlastVersion: 1,
+      entitaet: "spalte", idFeld: "spalteId", feld: ausNutzlast("feld"), klasse: "LWW_FELD" }),
+  e({ typ: "SpalteEntfernt", form: "a", schema: S.SpalteEntfernt, nutzlastVersion: 1,
+      entitaet: "spalte", idFeld: "spalteId", feld: fest("entfernt"), festerWert: true,
+      klasse: "LWW_FELD", gegenereignis: "SpalteWiederhergestellt" }),
+  e({ typ: "SpalteWiederhergestellt", form: "a", schema: S.SpalteWiederhergestellt, nutzlastVersion: 1,
+      entitaet: "spalte", idFeld: "spalteId", feld: fest("entfernt"), festerWert: false,
+      klasse: "LWW_FELD", gegenereignis: "SpalteEntfernt" }),
+  e({ typ: "SpaltenwertGesetzt", form: "a", schema: S.SpaltenwertGesetzt, nutzlastVersion: 1,
+      entitaet: "einheit", idFeld: "einheitId", feld: ausNutzlast("spalteId", "spaltenwerte"),
+      klasse: "LWW_FELD" }),
 ];
 
 /**

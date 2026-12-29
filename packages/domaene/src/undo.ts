@@ -271,6 +271,7 @@ const SAMMLUNG: Readonly<Record<string, keyof Zustand>> = {
   bestellung: "bestellungen",
   rufgruppe: "rufgruppen",
   nachricht: "nachrichten",
+  spalte: "spalten",
   archivierungen: "archivierungen",
 };
 
@@ -374,6 +375,24 @@ function gleichesFeld(original: Katalogeintrag, ziel: Katalogeintrag): boolean {
   );
 }
 
+/**
+ * Die Statuszeit einer Rücknahme (S1-Ausbau §2).
+ *
+ * Die Funkzeit des Originals gehört zum zurückgenommenen Status. Übernähme die
+ * Kompensation sie, stünde „seit" für den alten Status auf der Zeit des
+ * falschen. Gilt das Original noch, ist die Zeit des verdrängten Status
+ * bekannt und wird wieder gesetzt; sonst bleibt sie weg.
+ */
+function setzeStatuszeit(nutzlast: Record<string, unknown>, original: EingehendesEreignis, zustand: Zustand): void {
+  delete nutzlast["ereignisZeit"];
+  const id = nutzlast["einheitId"];
+  const status = typeof id === "string" ? zustand.einheiten[id]?.status : undefined;
+  if (status?.durch !== original.id || status.zweiter === undefined) return;
+  if (status.zweiter.wert !== original.vorher) return;
+  const zeit = status.zweiter.fachlicheZeit ?? status.zweiter.wanduhr;
+  if (zeit !== undefined) nutzlast["ereignisZeit"] = zeit;
+}
+
 export function kompensationFuer(
   original: EingehendesEreignis,
   zustand: Zustand,
@@ -470,6 +489,7 @@ export function kompensationFuer(
     if (quelle[schluessel] !== undefined) nutzlast[schluessel] = quelle[schluessel];
   }
   nutzlast[ziel.idFeld] ??= id;
+  if (zielArt === "StatusGesetzt") setzeStatuszeit(nutzlast, original, zustand);
 
   const geprueft = ziel.schema.safeParse(nutzlast);
   if (!geprueft.success) {

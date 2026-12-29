@@ -31,6 +31,7 @@ import {
   zSchicht,
   zSchichtmodell,
   zStaerke,
+  zStaerkeQuelle,
   zStatus,
   zText,
   zZeitpunkt,
@@ -152,6 +153,9 @@ export const zEinheitAnlage = z.object({
   vorlageId: zId.optional(),
   meldungId: zId.optional(),
   einheitSchluessel: zText.optional(),
+  // S1-Ausbau §3: Zugehörigkeit zu einem Zug und woher dessen Stärke kommt.
+  uebergeordneteEinheitId: zId.optional(),
+  staerkeQuelle: zStaerkeQuelle.optional(),
 });
 
 export const EinheitGemeldet = zEinheitAnlage.extend({ einheitId: zId });
@@ -180,6 +184,10 @@ export const EinheitStammdatenGeaendert = z.object({
     // `null` für keine) und der Freitext für die Sprechfunker.
     "weitereRufgruppenIds",
     "funkHinweis",
+    // S1-Ausbau §3: der Zug, zu dem die Einheit gehört (`null` = keiner), und
+    // am Zug `EIGEN`, `TEILE` oder `null` für die Vorgabe.
+    "uebergeordneteEinheitId",
+    "staerkeQuelle",
   ]),
 });
 
@@ -194,7 +202,8 @@ export const SchichtGesetzt = z.object({ einheitId: zId });
 
 export const ZeitpunktGesetzt = z.object({
   einheitId: zId,
-  feld: z.enum(["eingetroffenAm", "verfuegbarBis", "einsatzendeAm", "rueckfuehrungAm"]),
+  // `ovVerlassenAm` (S1-Ausbau §2): wann die Einheit ihren Standort verlassen hat.
+  feld: z.enum(["eingetroffenAm", "verfuegbarBis", "einsatzendeAm", "rueckfuehrungAm", "ovVerlassenAm"]),
 });
 
 export const EinheitVerschoben = z.object({ einheitId: zId, kommentar: zText.optional() });
@@ -524,3 +533,5 @@ export * from "./schemata-funk.js";
 export * from "./schemata-nachrichten.js";
 // Fachlage (Stab-Review 2026-11-22): Lage je Abschnitt, Pegel, Deich, Patienten, Amtshilfe, Material, Presse, Störungen.
 export * from "./schemata-fachlage.js";
+// Eigene Spalten (KONZEPT-S1-AUSBAU.md §5).
+export * from "./schemata-spalten.js";

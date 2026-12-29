@@ -101,6 +101,12 @@ type Befehl =
   | { readonly art: "erledigt"; readonly client: string; readonly anforderungId: string }
   | { readonly art: "storno"; readonly client: string; readonly anforderungId: string }
   | { readonly art: "erledigungZurueck"; readonly client: string; readonly anforderungId: string }
+  // S1-Ausbau §3, §5: Zugzugehörigkeit, Stärkequelle, eigene Spalten.
+  | { readonly art: "zuordnen"; readonly client: string; readonly einheitId: string; readonly zug: string | null }
+  | { readonly art: "staerkeQuelle"; readonly client: string; readonly einheitId: string; readonly neu: string | null }
+  | { readonly art: "spalte"; readonly client: string; readonly spalteId: string; readonly spaltenart: string }
+  | { readonly art: "spalteWeg"; readonly client: string; readonly spalteId: string; readonly weg: boolean }
+  | { readonly art: "spaltenwert"; readonly client: string; readonly einheitId: string; readonly spalteId: string; readonly neu: string | number | boolean | null }
   | { readonly art: "fremd"; readonly client: string };
 
 /**
@@ -122,6 +128,12 @@ const staerkeArb: fc.Arbitrary<Staerke> = fc
   .map(([f, uf, m]) => staerke(f, uf, m));
 
 const befehlArb: fc.Arbitrary<Befehl> = fc.oneof(
+  // Drei Einheiten und drei Schreiber: Gleichzeitige Zuordnungen schließen hier regelmäßig Zyklen.
+  { arbitrary: fc.record({ art: fc.constant("zuordnen" as const), client: clientArb, einheitId: fc.constantFrom(...EINHEITEN, ...TEILEINHEITEN), zug: fc.constantFrom(...EINHEITEN, ...TEILEINHEITEN, "U9", null) }), weight: 5 },
+  { arbitrary: fc.record({ art: fc.constant("staerkeQuelle" as const), client: clientArb, einheitId: fc.constantFrom(...EINHEITEN), neu: fc.constantFrom("EIGEN", "TEILE", "NEUERES", null) }), weight: 2 },
+  { arbitrary: fc.record({ art: fc.constant("spalte" as const), client: clientArb, spalteId: fc.constantFrom("S1", "S2"), spaltenart: fc.constantFrom("TEXT", "ZAHL", "JANEIN", "ZEITPUNKT") }), weight: 1 },
+  { arbitrary: fc.record({ art: fc.constant("spalteWeg" as const), client: clientArb, spalteId: fc.constantFrom("S1", "S2"), weg: fc.boolean() }), weight: 1 },
+  { arbitrary: fc.record({ art: fc.constant("spaltenwert" as const), client: clientArb, einheitId: fc.constantFrom(...EINHEITEN), spalteId: fc.constantFrom("S1", "S2"), neu: fc.constantFrom("Halle", 3, true, null) }), weight: 2 },
   { arbitrary: fc.record({ art: fc.constant("einsatz" as const), client: clientArb, name: fc.constantFrom("Hochwasser", "Sturm", "Uebung") }), weight: 2 },
   { arbitrary: fc.record({ art: fc.constant("abschnitt" as const), client: clientArb, abschnittId: fc.constantFrom(...ABSCHNITTE) }), weight: 3 },
   { arbitrary: fc.record({ art: fc.constant("einheit" as const), client: clientArb, einheitId: fc.constantFrom(...EINHEITEN), abschnittId: fc.constantFrom(...ZIELE) }), weight: 4 },
@@ -495,6 +507,26 @@ function baueEreignisse(
             neu: null,
           }),
         );
+        break;
+
+      case "zuordnen":
+        ereignisse.push(bau(h, laufnummer, "EinheitStammdatenGeaendert", { einheitId: befehl.einheitId, feld: "uebergeordneteEinheitId" }, { neu: befehl.zug }));
+        break;
+
+      case "staerkeQuelle":
+        ereignisse.push(bau(h, laufnummer, "EinheitStammdatenGeaendert", { einheitId: befehl.einheitId, feld: "staerkeQuelle" }, { neu: befehl.neu }));
+        break;
+
+      case "spalte":
+        ereignisse.push(bau(h, laufnummer, "SpalteAngelegt", { spalteId: befehl.spalteId, name: `Spalte ${befehl.spalteId}`, art: befehl.spaltenart, reihenfolge: 1 }));
+        break;
+
+      case "spalteWeg":
+        ereignisse.push(bau(h, laufnummer, befehl.weg ? "SpalteEntfernt" : "SpalteWiederhergestellt", { spalteId: befehl.spalteId }, { neu: befehl.weg }));
+        break;
+
+      case "spaltenwert":
+        ereignisse.push(bau(h, laufnummer, "SpaltenwertGesetzt", { einheitId: befehl.einheitId, spalteId: befehl.spalteId }, { neu: befehl.neu }));
         break;
 
       case "fremd":
@@ -1409,5 +1441,100 @@ describe("P7 Rebase-Treue — jeder Schnitt ergibt denselben Zustand (§3.1)", (
       }),
       { numRuns: 120 },
     );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// P8 Jeder Kopf zählt einmal (S1-Ausbau §3)
+// ---------------------------------------------------------------------------
+
+/**
+ * Die Sollrechnung, unabhängig vom Fold: von den Wurzeln abwärts, je Einheit
+ * entweder die eigene Zahl oder die ihrer Teile — nie beides.
+ */
+function sollKoepfe(zustand: Zustand, id: string): number {
+  const einheit = zustand.einheiten[id];
+  if (einheit === undefined) return 0;
+  const s = einheit.gemeldeteStaerke;
+  if (einheit.teileinheitIds.length === 0 || einheit.wirksameStaerkeQuelle === "EIGEN") return s.fuehrer + s.unterfuehrer + s.mannschaft;
+  return einheit.teileinheitIds.reduce((summe, teil) => summe + sollKoepfe(zustand, teil), 0);
+}
+
+/**
+ * Dichte Zuglagen: Alle Einheiten sind angelegt, und fast jeder Befehl greift
+ * in die Zugehörigkeit, die Quelle oder den Bestand. Die allgemeine Menge
+ * erreicht drei Ebenen fast nie.
+ */
+const zugmengeArb = fc
+  .tuple(
+    fc.array(
+      fc.oneof(
+        { arbitrary: fc.record({ art: fc.constant("zuordnen" as const), client: clientArb, einheitId: fc.constantFrom(...EINHEITEN, ...TEILEINHEITEN), zug: fc.constantFrom(...EINHEITEN, ...TEILEINHEITEN, null) }), weight: 8 },
+        { arbitrary: fc.record({ art: fc.constant("staerkeQuelle" as const), client: clientArb, einheitId: fc.constantFrom(...EINHEITEN, ...TEILEINHEITEN), neu: fc.constantFrom("EIGEN", "TEILE", null) }), weight: 4 },
+        { arbitrary: befehlArb, weight: 4 },
+      ),
+      { minLength: 6, maxLength: 30 },
+    ),
+    taktplanArb,
+  )
+  .map(([befehle, plan]) => {
+    const anlagen = [...EINHEITEN, ...TEILEINHEITEN].map((einheitId): Befehl => ({ art: "einheit", client: "aa", einheitId, abschnittId: "A" }));
+    return baueEreignisse([...VORSPANN.slice(0, 4), ...anlagen, ...befehle], plan, []);
+  });
+
+function lebende(zustand: Zustand) {
+  return Object.values(zustand.einheiten).filter((e) => e.entfernt?.wert !== true && !e.wirksamAufgegangen);
+}
+
+describe("P8 Jeder Kopf zählt genau einmal — bei beliebiger Verschachtelung (S1-Ausbau §3)", () => {
+  it("die Summe der wirksamen Stärken ist die Sollrechnung von den Wurzeln abwärts", () => {
+    fc.assert(
+      fc.property(zugmengeArb, (menge) => {
+        const zustand = falte(menge);
+        const einheiten = lebende(zustand);
+        const wirksam = einheiten.reduce((n, e) => n + e.wirksameStaerke.fuehrer + e.wirksameStaerke.unterfuehrer + e.wirksameStaerke.mannschaft, 0);
+        const soll = einheiten.filter((e) => e.wirksameUebergeordneteId === undefined).reduce((n, e) => n + sollKoepfe(zustand, e.id), 0);
+        expect(wirksam).toBe(soll);
+      }),
+      { numRuns: 300 },
+    );
+  });
+
+  it("die wirksame Zugehörigkeit ist ein Wald und beide Richtungen stimmen überein", () => {
+    fc.assert(
+      fc.property(zugmengeArb, (menge) => {
+        const zustand = falte(menge);
+        for (const einheit of lebende(zustand)) {
+          const gesehen = new Set([einheit.id]);
+          for (let zug = einheit.wirksameUebergeordneteId; zug !== undefined; zug = zustand.einheiten[zug]?.wirksameUebergeordneteId) {
+            expect(gesehen.has(zug)).toBe(false);
+            gesehen.add(zug);
+          }
+          const zugId = einheit.wirksameUebergeordneteId;
+          if (zugId !== undefined) expect(zustand.einheiten[zugId]?.teileinheitIds).toContain(einheit.id);
+          for (const teil of einheit.teileinheitIds) expect(zustand.einheiten[teil]?.wirksameUebergeordneteId).toBe(einheit.id);
+        }
+      }),
+      { numRuns: 200 },
+    );
+  });
+
+  it("jede Permutation einer Zuglage ergibt denselben Zustand", () => {
+    const paar = zugmengeArb.chain((menge) => fc.tuple(fc.constant(menge), fc.shuffledSubarray(menge, { minLength: menge.length, maxLength: menge.length })));
+    fc.assert(fc.property(paar, ([ausgang, permutation]) => void expect(kanon(falte(permutation))).toBe(kanon(falte(ausgang)))), { numRuns: 200 });
+  });
+
+  it("die Erzeugung trifft Zyklen, Verschachtelung und nicht zählende Einheiten auch wirklich", () => {
+    const zahlen = { zyklen: 0, dreiEbenen: 0, zaehltNicht: 0 };
+    for (const menge of fc.sample(zugmengeArb, { numRuns: 500, seed: 20270101 })) {
+      const zustand = falte(menge);
+      if (zustand.hinweise.some((h) => h.art === "zyklusAufgeloest" && h.feldpfad.startsWith("einheit/"))) zahlen.zyklen += 1;
+      const einheiten = lebende(zustand);
+      if (einheiten.some((e) => e.teileinheitIds.some((t) => (zustand.einheiten[t]?.teileinheitIds.length ?? 0) > 0))) zahlen.dreiEbenen += 1;
+      if (einheiten.some((e) => !e.staerkeZaehlt)) zahlen.zaehltNicht += 1;
+    }
+    expect(zahlen.zyklen).toBeGreaterThan(5);
+    expect(zahlen.dreiEbenen).toBeGreaterThan(5);
+    expect(zahlen.zaehltNicht).toBeGreaterThan(50);
   });
 });

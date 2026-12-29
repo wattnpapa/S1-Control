@@ -38,6 +38,7 @@ export {
   einheitspfad,
   spalte,
   spaltenDerGruppen,
+  gemeldeteStaerkeDerZeile,
   tabellenzeile,
   untertabelle,
   type Schreibweg,
@@ -272,6 +273,24 @@ export {
   type Kraeftezeile,
   type Stabsuebersicht,
 } from "./stabsuebersicht.js";
+// S1-Ausbau: Züge und Teileinheiten (§3), eigene Spalten (§5).
+export {
+  alleTeileinheiten,
+  moeglicheZuege,
+  teileinheitenSumme,
+  zugangaben,
+  zusammenfuehrungPruefen,
+  type Zugangaben,
+  type Zugwahl,
+} from "./zug.js";
+export {
+  eigeneSpalten,
+  spaltensumme,
+  spaltenwertText,
+  spaltenwerteDerEinheit,
+  type EigeneSpalte,
+  type Spaltenzelle,
+} from "./spalten.js";
 export { einsatzzeiten, type Einsatzzeitzeile } from "./einsatzzeiten.js";
 export { ruecklauf, type Ruecklaufkopie, type Ruecklaufzeile } from "./ruecklauf.js";
 export {

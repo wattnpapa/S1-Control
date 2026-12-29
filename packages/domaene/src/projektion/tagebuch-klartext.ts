@@ -17,6 +17,7 @@ import { fachlagesatz, istFachlageart } from "./tagebuch-fachlage.js";
 import { funksatz } from "./tagebuch-funk.js";
 import { nachrichtensatz } from "./tagebuch-nachrichten.js";
 import { verpflegungssatz } from "./tagebuch-versorgung.js";
+import { spaltensatz, zugsatz } from "./tagebuch-zug.js";
 
 function text(wert: unknown): string | undefined {
   return typeof wert === "string" && wert !== "" ? wert : undefined;
@@ -124,10 +125,17 @@ export function klartextsatz(
     case "RufgruppeAufgeloest":
     case "RufgruppeWiederhergestellt":
     case "EinheitRufgruppeGesetzt":
-    case "EinheitStammdatenGeaendert":
     case "FunkprobeDurchgefuehrt":
     case "FunkParameterGesetzt":
       return funksatz(zustand, ereignis, betreff);
+    // S1-Ausbau §3, §5: Zug und eigene Spalten; die übrigen Stammdaten kennt der Funkplan.
+    case "EinheitStammdatenGeaendert":
+      return zugsatz(zustand, ereignis, betreff) ?? funksatz(zustand, ereignis, betreff);
+    case "SpalteAngelegt":
+    case "SpalteEntfernt":
+    case "SpalteWiederhergestellt":
+    case "SpaltenwertGesetzt":
+      return spaltensatz(zustand, ereignis, betreff);
     case "AbschnittAufgeloest": {
       const ziel = zielDerAufloesung(zustand, ereignis);
       return ziel === undefined ? betreff : `${betreff} — Einheiten gehen nach ${ziel}`;

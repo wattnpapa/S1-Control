@@ -20,7 +20,7 @@ import {
 } from "./index.js";
 
 describe("Der Katalog bildet §5 vollstaendig ab", () => {
-  it("kennt die dreizehn Anlagearten aus §3.11, die der Versorgung (S4.2, S4.3), die Rufgruppe (Funkplan), die Nachricht (N1) und die acht der Fachlage", () => {
+  it("kennt die dreizehn Anlagearten aus §3.11, die der Versorgung (S4.2, S4.3), die Rufgruppe (Funkplan), die Nachricht (N1), die acht der Fachlage und die eigene Spalte (S1-Ausbau)", () => {
     expect(ANLAGEARTEN).toEqual([
       "AbschnittAngelegt",
       "AbschnittslageGemeldet",
@@ -46,10 +46,12 @@ describe("Der Katalog bildet §5 vollstaendig ab", () => {
       "PersonHinzugefuegt",
       "PressemitteilungVerfasst",
       "RufgruppeAngelegt",
+      // S1-Ausbau §5: eigene Spalten.
+      "SpalteAngelegt",
       "StoerungGemeldet",
       "UnterkunftAngelegt",
     ]);
-    expect(ANLAGEARTEN).toHaveLength(26);
+    expect(ANLAGEARTEN).toHaveLength(27);
   });
 
   it("kennt die neun Arten mit Pflicht-grund aus §2.4, die der Versorgung (S4.2, S4.3), die Auflösung einer Rufgruppe (Funkplan), das Zurückziehen einer Nachricht (N1) und die Berichtigung ihrer Aufnahme", () => {

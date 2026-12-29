@@ -43,6 +43,11 @@ export const VERWALTUNGSSCHRITTE: ReadonlySet<string> = new Set([
   "UnterkunftGeaendert",
   "AusgabestelleAngelegt",
   "AusgabestelleEntfernt",
+  // Eigene Spalten: ihr Aufbau; ein gesetzter Wert bleibt sichtbar.
+  "SpalteAngelegt",
+  "SpalteGeaendert",
+  "SpalteEntfernt",
+  "SpalteWiederhergestellt",
 ]);
 
 export function istVerwaltungsschritt(typ: string): boolean {

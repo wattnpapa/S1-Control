@@ -67,7 +67,7 @@ export function einheitsvorschlag(zustand: Zustand, anforderung: AnforderungZust
     // ist in aller Regel gleich stark, und eine Null im Kopf wäre die
     // falschere Aussage. Die Maske zeigt sie änderbar und nennt die Herkunft
     // („nachVorbildVon“); ohne Vorbild bleibt es bei 0/0/0.
-    staerke: vorbild?.wirksameStaerke ?? NULLSTAERKE,
+    staerke: vorbild?.gemeldeteStaerke ?? NULLSTAERKE,
     auftrag: feldtext(anforderung.vorgesehenerAuftrag, ""),
     herkunft: typeof zusage?.zugesagtVon === "string" ? zusage.zugesagtVon : "",
     ...(abschnittId === undefined ? {} : { abschnittId }),
