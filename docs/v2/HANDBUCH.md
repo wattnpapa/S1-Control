@@ -290,6 +290,9 @@ die Wahl bleibt je Fall bis zum Schließen. Die Spalte Abschnitt steht nur in
 der flachen Liste aller Einheiten — sonst sagt es der Baum oder die
 Kopfzeile.
 
+Suche, Filter, Gruppen und Einzelheiten einer Einheit beschreibt „Filtern,
+gruppieren, Einzelheiten“ weiter unten.
+
 Ein Klick wählt eine Zeile, Strg+Klick nimmt weitere dazu. Dann erscheint am
 Fuß der Karte die **Auswahlleiste**: „1 gewählt · <Name>“ und die Schritte
 Verschieben (Strg+M), Aufteilen, Zusammenführen, Kopieren (Strg+K), Ablösung
@@ -314,6 +317,47 @@ erfinden.
 
 Unter der Tabelle steht, wie man eine Zelle bearbeitet (Doppelklick, Enter,
 Esc), bis an diesem Gerät die erste Zelle geschrieben ist.
+
+### Filtern, gruppieren, Einzelheiten
+
+Die **Suche** (Strg+F) findet neben Einheit, Organisation und Ort auch Zug,
+Funkrufname, Einheitsführung, Kennzeichen, Fahrzeugtyp, Qualifikation und
+Bemerkung. „AGT“ und „Atemschutzgeräteträger“ finden dieselben Einheiten.
+
+**„Filter ▾“** zeigt je Merkmal nur, was im Einsatz vorkommt, mit der Zahl
+der Einheiten: Qualifikation, Fahrerlaubnis, Fahrzeugtyp, Herkunft,
+Einheitstyp, Organisation, Bereich, Zug, Gliederungsebene, Schicht und eigene
+Spalten; bei eigenen Zahlen „mindestens“ und „höchstens“. Das Feld oben sucht
+über alle Merkmale. Mehrere Werte eines Merkmals gelten als „oder“, mehrere
+Merkmale als „und“. Der Status wird wie bisher in der Filterzeile gewählt.
+
+Ist gefiltert, steht über der Tabelle ein gelbes Band: **„Gefiltert:
+Teilmenge, nicht die Ist-Stärke des Einsatzes“**. Es nennt jede Bedingung als
+Marke (ein Klick löst sie), dazu „Alle Filter lösen“ und die Zählung:
+
+- Einheiten und Stärke **vor Ort**; Erwartete und Beendete stehen getrennt.
+- Bei Qualifikation und Fahrerlaubnis die Zahl der Personen, bei Fahrzeugtyp
+  die der Fahrzeuge. Personen entfernter Einheiten zählen nicht.
+- „n Einheiten … ohne Personenerfassung“: Sie melden nur ihre Stärke. Dort
+  kann es weitere geben; nachfragen.
+- „dazu n Köpfe, gezählt beim Zug“: Die Treffer sind Teileinheiten, deren
+  Köpfe der Zug meldet.
+
+**„Gruppieren ▾“** fasst die Zeilen nach Herkunft, Einheitstyp, Status,
+Organisation, Zug, hinterer Funkrufnummer oder einer eigenen Spalte zusammen;
+„Bereich“ ist die Vorgabe. Jede Gruppe trägt ihre Zwischensumme und klappt mit
+einem Klick zu, „Alle zuklappen“ lässt nur die Summen stehen. Dasselbe Menü
+gibt die gezeigte Sicht als PDF, HTML oder XLSX aus, mit den Bedingungen im
+Kopf; im Browser ohne PDF. Filter und Gruppen gelten nur in diesem Fenster und
+nur, bis der Einsatz geschlossen wird.
+
+**„Details“** stellt neben die Tabelle, was zur gewählten Zeile gehört:
+Stammdaten mit taktischem Zeichen, Zug und Teileinheiten (anklickbar), Zeiten
+mit „Status seit“ und Abwesenheit vom OV, eigene Spalten, Fahrzeuge, Personen
+mit Qualifikationen, Aufträge und die letzten fünf Tagebuchzeilen mit „Im
+Tagebuch zeigen“. Das Zeichen folgt aus der Bezeichnung, sonst aus der
+Gliederungsebene. Ob die Ansicht offen steht, merkt sich das Gerät. Auf dem
+Handy liegt sie als Blatt über der Tabelle; ✕ legt es weg.
 
 ### Züge, Abwesenheit und eigene Spalten: was gezählt wird
 
@@ -1014,7 +1058,7 @@ Alle Einheiten der Lage mit Stärke, Status und Zeiten — das Gegenstück zur b
 
 **Zuerst:** Suchen (Strg+F) oder mit Strg+N eine Einheit anlegen — aus einer Vorlage (THW StAN, Feuerwehr, KatS-StAN Nds; Tippen filtert, Enter wählt) oder „Ohne Vorlage“ als freie Zeile. Das Feld „Funkrufname oder Kurzbezeichnung“ füllt bei THW-Einheiten Vorlage, Herkunft und Funkrufname vor.
 
-**Gut zu wissen:** Eine entfernte Einheit bleibt sichtbar, wenn „mit Stillgelegten“ gewählt ist. Entfernen ist kein Löschen: Die Einheit bleibt in der Akte und im Tagebuch, nur die Summen zählen sie nicht mehr. „Gliederung“ setzt über jeden Bereich eine Kopfzeile mit Zwischensumme wie in der Stärketabelle auf Papier; die oberste Zeile ist die Ist-Stärke wie im Kopfband, erwartete Kräfte und alle erfassten Einheiten stehen daneben. Bei KatS-Vorlagen steht an der Soll-Stärke „Annahme“: Die Vorlage nennt dort keine, eingetragen ist die übliche Gliederung — am Standort prüfen. Die Spalten der Ablösung („Ablösung angefordert“ bis „Vorgesehener Auftrag“) unter „Ressourcen“ kommen aus der Ansicht „Anforderungen“ und werden dort bearbeitet; „Ablösung anfordern“ legt für die markierte Zeile eine an; „Funk …“ öffnet für sie Rufgruppen, Funkrufname, Erreichbarkeit und Funkhinweis. „Status …“ setzt für eine oder mehrere markierte Einheiten in einem Schritt Status (vorbelegt „Einsatzbereit“), auf Wunsch Abschnitt und Schicht und trägt die Eintreffzeit „jetzt“ ein, wo noch keine steht: am Meldetisch zum Einbuchen, beim Schichtwechsel für alle auf einmal. Geschrieben wird je Einheit nur, was sich ändert. „Erfassungsbögen“ speichert die Bögen aller markierten Zeilen als eine Bündeldatei nach „ausgaben“, je Einheit die jüngste Fassung; die Erfassungsbogen-App öffnet sie und druckt daraus die PDFs, auch im beendeten Einsatz. Die Marke „läuft ab“ an „Verfügbar bis“ erscheint einen Tag vor Ablauf (K18). Unter „Funk“ steht „Letzter Kontakt“: die jüngere von Funkprobe und Statusmeldung, Bernstein mit Alter, sobald sie älter ist als die Schwelle des Funkplans. „Kopieren“ (Strg+K) öffnet für die markierte Zeile die Anlegemaske mit Bezeichnung, Organisation, Ebene, Herkunft, Stärke, Abschnitt und Vorlage vorbelegt; die Kopie ist eine neue, angeforderte Einheit ohne Aufträge, Fahrzeuge, Personen und Zeiten.
+**Gut zu wissen:** Eine entfernte Einheit bleibt sichtbar, wenn „mit Stillgelegten“ gewählt ist. Entfernen ist kein Löschen: Die Einheit bleibt in der Akte und im Tagebuch, nur die Summen zählen sie nicht mehr. „Gliederung“ setzt über jeden Bereich eine Kopfzeile mit Zwischensumme wie in der Stärketabelle auf Papier; die oberste Zeile ist die Ist-Stärke wie im Kopfband, erwartete Kräfte und alle erfassten Einheiten stehen daneben. „Filter ▾“ zeigt nur Einheiten mit den gewählten Merkmalen (Qualifikation, Fahrzeugtyp, Herkunft und weitere); das gelbe Band darüber nennt die Bedingungen und die Zählung. Das ist eine Teilsumme und nicht die Ist-Stärke. Qualifikationen kennt das Programm nur, wo Personen erfasst sind; das Band nennt die Einheiten, bei denen sie fehlen. „Gruppieren ▾“ fasst nach einem Merkmal zusammen, mit Zwischensumme, und gibt die gezeigte Sicht aus. „Details“ zeigt neben der Tabelle alles zur gewählten Einheit. Bei KatS-Vorlagen steht an der Soll-Stärke „Annahme“: Die Vorlage nennt dort keine, eingetragen ist die übliche Gliederung — am Standort prüfen. Die Spalten der Ablösung („Ablösung angefordert“ bis „Vorgesehener Auftrag“) unter „Ressourcen“ kommen aus der Ansicht „Anforderungen“ und werden dort bearbeitet; „Ablösung anfordern“ legt für die markierte Zeile eine an; „Funk …“ öffnet für sie Rufgruppen, Funkrufname, Erreichbarkeit und Funkhinweis. „Status …“ setzt für eine oder mehrere markierte Einheiten in einem Schritt Status (vorbelegt „Einsatzbereit“), auf Wunsch Abschnitt und Schicht und trägt die Eintreffzeit „jetzt“ ein, wo noch keine steht: am Meldetisch zum Einbuchen, beim Schichtwechsel für alle auf einmal. Geschrieben wird je Einheit nur, was sich ändert. „Erfassungsbögen“ speichert die Bögen aller markierten Zeilen als eine Bündeldatei nach „ausgaben“, je Einheit die jüngste Fassung; die Erfassungsbogen-App öffnet sie und druckt daraus die PDFs, auch im beendeten Einsatz. Die Marke „läuft ab“ an „Verfügbar bis“ erscheint einen Tag vor Ablauf (K18). Unter „Funk“ steht „Letzter Kontakt“: die jüngere von Funkprobe und Statusmeldung, Bernstein mit Alter, sobald sie älter ist als die Schwelle des Funkplans. „Kopieren“ (Strg+K) öffnet für die markierte Zeile die Anlegemaske mit Bezeichnung, Organisation, Ebene, Herkunft, Stärke, Abschnitt und Vorlage vorbelegt; die Kopie ist eine neue, angeforderte Einheit ohne Aufträge, Fahrzeuge, Personen und Zeiten.
 
 **Kürzel:** Strg+N · Strg+K · Strg+E · Strg+M · Strg+F · Strg+Q · Strg+D · Strg+Z
 
