@@ -32,6 +32,8 @@ import type {
   Anforderungsausschnitt,
   Auswahlwert,
   Baumknoten,
+  EigeneSpalte,
+  Zugwahl,
   Funkplan,
   Funkprobenzeile,
   Kostenblatt,
@@ -881,6 +883,10 @@ export const zRuf = z.discriminatedUnion("art", [
   z.object({ art: z.literal("stabsuebersichtAnfordern"), akteId: zAkteId }),
   // Die Fachlage (additiv, Stab-Review 2026-11-22): alle Bereiche in einem Ruf.
   z.object({ art: z.literal("fachlageAnfordern"), akteId: zAkteId }),
+  // S1-Ausbau §3: die wählbaren Züge und die Teileinheiten der markierten Einheiten.
+  z.object({ art: z.literal("zugAnfordern"), akteId: zAkteId, einheitIds: z.array(z.string().min(1)).max(500) }),
+  // S1-Ausbau §5: alle eigenen Spalten, auch die ausgeblendeten. Die Werte stehen an der Tabelle.
+  z.object({ art: z.literal("spaltenAnfordern"), akteId: zAkteId }),
   // Das Blatt der Fuehrungsstelle (M5.4) traegt beides in **einem** Ruf: das
   // Dienstpostenblatt und den Schichtplan. Sie sind zwei Ansichten derselben
   // Menge — jede Planzeile haengt an einem Dienstposten (§5.7) —, und zwei
@@ -1279,6 +1285,8 @@ export interface Antworten {
   staerketafelAnfordern: Staerketafelansicht;
   stabsuebersichtAnfordern: Stabsuebersichtansicht;
   fachlageAnfordern: Fachlageansicht;
+  zugAnfordern: Zugansicht;
+  spaltenAnfordern: Spaltenansicht;
   anforderungenAnfordern: Anforderungsansicht;
   fuestAnfordern: Fuestansicht;
   eingangskorbAnfordern: Eingangskorbansicht;
@@ -1533,6 +1541,30 @@ export interface Staerketafelansicht extends Ansichtsstand {
 /** Die Fachlage: Lage je Abschnitt, Pegel, Deich, Patienten, Amtshilfe, Material, Presse, Störungen. */
 export interface Fachlageansicht extends Ansichtsstand {
   readonly fachlage: Fachlage;
+}
+
+/** Eine Teileinheit mit dem Stand, den „mitnehmen" als Vorher-Wert braucht (`zugEinbuchung`). */
+export interface Zugteil {
+  readonly einheitId: string;
+  readonly name: string;
+  readonly abschnittId?: string;
+  readonly status?: string;
+  readonly schicht?: string;
+  readonly eingetroffenAm?: string;
+  readonly ovVerlassenAm?: string;
+}
+
+/** Für „Zugehörigkeit …" und „Teileinheiten mitnehmen" (S1-Ausbau §3). */
+export interface Zugansicht extends Ansichtsstand {
+  /** Einheiten, denen die markierten zugeordnet werden können; Züge zuerst. */
+  readonly zuege: readonly Zugwahl[];
+  /** Je markierter Einheit alle Teileinheiten über alle Ebenen, unabhängig vom Filter der Tabelle. */
+  readonly teileinheiten: { readonly [einheitId: string]: readonly Zugteil[] };
+}
+
+/** Die eigenen Spalten in Anzeigereihenfolge, ausgeblendete eingeschlossen (S1-Ausbau §5). */
+export interface Spaltenansicht extends Ansichtsstand {
+  readonly spalten: readonly EigeneSpalte[];
 }
 
 /** Die Stabsübersicht: Kräfte nach Status je Abschnitt (Teilbaum) und alle Aufträge. */

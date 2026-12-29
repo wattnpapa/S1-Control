@@ -65,6 +65,21 @@ describe("Die Zahlen der Einheitenliste", () => {
     }
   });
 
+  it("setzt eine Stärke, die beim Zug zählt, in Klammern und lässt die Summen stehen (S1-Ausbau §3)", () => {
+    const vorher = einheitenlistendaten(lage());
+    const [zug, teil] = vorher.bereiche.flatMap((b) => b.zeilen).filter((z) => z.klasse === "ist" && z.gesamt > 0);
+    if (zug === undefined || teil === undefined) throw new Error("Die Prüflage hat keine zwei Einheiten vor Ort");
+    const daten = einheitenlistendaten(
+      lage(feldEreignis(hlc(9_000_000, 0, "zz"), 1, "EinheitStammdatenGeaendert", { einheitId: teil.einheitId, feld: "uebergeordneteEinheitId" }, null, zug.einheitId)),
+    );
+    expect(daten.istGesamt).toBe(vorher.istGesamt - teil.gesamt);
+    expect(daten.bereiche.flatMap((b) => b.zeilen).find((z) => z.einheitId === teil.einheitId)).toMatchObject({ gesamt: 0, nichtGezaehlt: teil.staerke });
+    const html = einheitenlisteAlsHtml(daten, KOPF);
+    expect(html).toContain(`(${String(teil.gesamt)})`);
+    expect(html).toContain("Zahlen in Klammern");
+    expect(einheitenlisteAlsHtml(vorher, KOPF)).not.toContain("Zahlen in Klammern");
+  });
+
   it("hält die Baumreihenfolge und rückt Unterabschnitte ein", () => {
     const daten = einheitenlistendaten(lage());
     const ids = daten.bereiche.map((b) => b.abschnittId);

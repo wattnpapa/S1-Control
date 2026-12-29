@@ -16,12 +16,14 @@
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { KATALOG, kennzahlen, projektion } from "@s1/domaene";
+import { KATALOG, kennzahlen, ovAbwesenheit, projektion } from "@s1/domaene";
 
 import { DEMO_SCHNELLEINHEIT } from "./demoschnellanlage.js";
-import { DEMO_EINHEITEN } from "./demoeinheiten.js";
+import { DEMO_EINHEITEN, EH } from "./demoeinheiten.js";
 import { demoBeginnMs, demoDrehbuch, spieleDemoEin, type Demoergebnis } from "./demoeinsatz.js";
+import { SPALTE_BELEHRUNG, SPALTE_SANDSAECKE } from "./demospalten.js";
 import { DEMO_NAME } from "./demostruktur.js";
+import { GRUPPE_AMMERLAND, TECHNISCHER_ZUG } from "./demozug.js";
 import { DEMO_EINSATZ_ID, demoplatz, raeumeDemoAuf, type Demoplatz } from "../pruefhilfen/demowerkstatt.js";
 import { DEMO_DAUER_MINUTEN } from "./drehbuch.js";
 
@@ -148,6 +150,38 @@ describe("Funktionalität: Demo-Einsatz", () => {
     expect(Object.values(fachlage.zeilen).flat().some((z) => z.erledigt)).toBe(true);
     expect(Object.values(fachlage.zeilen).flat().some((z) => !z.erledigt)).toBe(true);
     expect(fachlage.pegelstaende[0]?.tendenzCm).toBeDefined();
+  });
+
+  it("Szenario: der Demo-Einsatz zeigt Züge, Statuszeit, Abwesenheit und eigene Spalten (S1-Ausbau)", () => {
+    const zustand = platz.dienst.zustand;
+    const zeilen = platz.dienst.tabelle({ art: "tabelleAnfordern", akteId: "akte-demo", anzahl: 200 });
+    const zeile = (id: string) => zeilen.zeilen.find((z) => z.einheitId === id);
+    // Ein Zug zählt über seine Teileinheiten, einer mit seiner eigenen Meldung.
+    expect(zeile(TECHNISCHER_ZUG)).toMatchObject({ staerkeZaehlt: false, wirksameStaerkeQuelle: "TEILE", gesamt: 0 });
+    expect(zeile(TECHNISCHER_ZUG)?.teileinheitIds).toHaveLength(5);
+    expect(new Set(zeile(TECHNISCHER_ZUG)?.teileinheitIds?.map((id) => zeile(id)?.abschnittId)).size).toBeGreaterThanOrEqual(3);
+    expect(zeile(EH.fwAmm.id)).toMatchObject({ staerkeZaehlt: true, wirksameStaerkeQuelle: "EIGEN" });
+    expect(zeile(GRUPPE_AMMERLAND)).toMatchObject({ staerkeZaehlt: false, gesamt: 0, uebergeordnet: { id: EH.fwAmm.id } });
+    // Kein Kopf doppelt: Die Gruppe des Fachzugs ist die einzige gemeldete Zahl, die nicht zählt.
+    const koepfe = (s: { fuehrer: number; unterfuehrer: number; mannschaft: number }): number => s.fuehrer + s.unterfuehrer + s.mannschaft;
+    const lage = kennzahlen.einheitenDerLage(zustand);
+    const gemeldet = lage.reduce((n, e) => n + koepfe(e.gemeldeteStaerke), 0);
+    expect(gemeldet - lage.reduce((n, e) => n + koepfe(e.wirksameStaerke), 0)).toBe(6);
+
+    // Statuszeit nachgetragen; „OV verlassen“ bei einigen, mit laufender und beendeter Abwesenheit.
+    const gruppe = zustand.einheiten[GRUPPE_AMMERLAND];
+    expect(gruppe?.status.fachlicheZeit).toBeDefined();
+    expect(zeile(GRUPPE_AMMERLAND)?.statusSeit).toBe(gruppe?.status.fachlicheZeit);
+    const abwesend = lage.map((e) => ovAbwesenheit(e, JETZT));
+    expect(abwesend.some((a) => a !== undefined && a.bis === undefined)).toBe(true);
+    expect(abwesend.some((a) => a?.bis !== undefined)).toBe(true);
+    expect(abwesend.some((a) => a === undefined)).toBe(true);
+
+    // Zwei eigene Spalten, beide sichtbar, mit Werten und Lücken.
+    expect(platz.dienst.spalten().spalten.map((s) => [s.name, s.art, s.entfernt])).toEqual([["Sandsäcke verbaut", "ZAHL", false], ["Deich-Belehrung", "JANEIN", false]]);
+    expect(projektion.spaltensumme(lage, SPALTE_SANDSAECKE)).toBe(2100 + 1750 + 1100);
+    expect(zeile(EH.bWe.id)?.eigeneWerte?.[SPALTE_BELEHRUNG]?.text).toBe("nein");
+    expect(zeile(EH.wLe.id)?.eigeneWerte?.[SPALTE_BELEHRUNG]?.wert).toBeNull();
   });
 
   it("Szenario: die Übersicht zeigt Kräfte nach Status und offene Aufträge (Stab-Review 2026-11-22)", () => {

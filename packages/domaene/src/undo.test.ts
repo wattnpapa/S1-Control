@@ -337,3 +337,26 @@ describe("geltenderFeldwert", () => {
     expect(geltenderFeldwert(zustand, "einheit", "gibtEsNicht", "status")).toBeUndefined();
   });
 });
+
+describe("Die Statuszeit einer Rücknahme (S1-Ausbau §2)", () => {
+  const mitZeit = (h: ReturnType<typeof hlc>, n: number, ereignisZeit: string) => {
+    const e = statusGesetzt(h, n, "U1", "IM_EINSATZ", "RUHE");
+    return { ...e, nutzlast: { einheitId: "U1", ereignisZeit } };
+  };
+
+  it("stellt mit dem alten Status auch dessen Zeit wieder her", () => {
+    const gemeldet = mitZeit(hlc(30, 0, "aa"), 3, "2026-09-08T07:55:00+02:00");
+    const zustand = falte([...grundlage(), gemeldet]);
+    const bisher = zustand.einheiten["U1"]?.status.zweiter?.wanduhr;
+    const zurueck = kompensationFuer(gemeldet, zustand);
+    expect(zurueck).toMatchObject({ entwurf: { neu: "IM_EINSATZ", nutzlast: { einheitId: "U1", ereignisZeit: bisher } } });
+  });
+
+  it("lässt die Zeit weg, wenn der alte Status nicht mehr am Feld steht", () => {
+    const gemeldet = mitZeit(hlc(30, 0, "aa"), 3, "2026-09-08T07:55:00+02:00");
+    const spaeter = statusGesetzt(hlc(40, 0, "bb"), 1, "U1", "RUHE", "IM_EINSATZ");
+    const zurueck = kompensationFuer(gemeldet, falte([...grundlage(), gemeldet, spaeter]));
+    expect(zurueck).toMatchObject({ entwurf: { nutzlast: { einheitId: "U1" } } });
+    expect(JSON.stringify(zurueck)).not.toContain("ereignisZeit");
+  });
+});

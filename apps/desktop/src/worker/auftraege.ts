@@ -58,6 +58,10 @@ export async function bearbeiteAuftrag(dienst: Aktendienst, auftrag: Auftrag, st
       return dienst.stabsuebersicht();
     case "fachlageAnfordern":
       return dienst.fachlage();
+    case "zugAnfordern":
+      return dienst.zug(auftrag.ruf);
+    case "spaltenAnfordern":
+      return dienst.spalten();
     case "anforderungenAnfordern":
       return dienst.anforderungen(auftrag.ruf);
     case "fuestAnfordern":

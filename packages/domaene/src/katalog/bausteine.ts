@@ -46,6 +46,8 @@ export const zEbene = zPflichttext;
 export const zAbschnittstyp = zPflichttext;
 /** Die Betriebsart einer Rufgruppe: TMO, DMO, ANALOG und, was eine neuere Fassung kennt. */
 export const zBetriebsart = zPflichttext;
+/** Woher die Stärke eines Zuges kommt: EIGEN, TEILE (`zug-werte.ts`). */
+export const zStaerkeQuelle = zPflichttext;
 
 /**
  * Geschlossene Wertebereiche: an ihnen haengt eine Regel ohne sinnvollen

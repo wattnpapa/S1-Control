@@ -245,6 +245,8 @@ export interface Logistikzahlen {
   readonly vegan: number;
 }
 
+const LOGISTIK_NULL: Logistikzahlen = { weiblich: 0, divers: 0, maennlich: 0, vegetarisch: 0, vegan: 0 };
+
 interface Personenmerkmal {
   readonly geschlecht?: string;
   readonly ernaehrung?: string;
@@ -272,8 +274,13 @@ function override(einheit: EinheitZustand, feld: string): number | undefined {
  * die Zaehlung ergaebe null, wo jemand eine Zahl gemeldet hat. **K5** leitet
  * `maennlich` als Rest ab — so wie `Log!I7` es tut; es ist eine Kennzahl und
  * kein Feld (ZDM §3.2 Nr. 2).
+ *
+ * Zählt die Stärke der Einheit nicht (`staerkeZaehlt`, S1-Ausbau §3), sind alle
+ * Zahlen null: Dieselben Köpfe stehen beim Zug oder bei den Teileinheiten, und
+ * sie äßen sonst zweimal.
  */
 export function logistik(zustand: Zustand, einheit: EinheitZustand): Logistikzahlen {
+  if (!einheit.staerkeZaehlt) return LOGISTIK_NULL;
   const personen = personenDer(zustand, einheit.id);
   const zaehle = (treffer: (p: Personenmerkmal) => boolean): number =>
     personen.filter(treffer).length;
@@ -293,12 +300,14 @@ export function logistik(zustand: Zustand, einheit: EinheitZustand): Logistikzah
  * **K6** — der Uebernachtungsbedarf, aufgeteilt nach m/w/d.
  *
  * Ohne `sofortbedarf.unterbringung` ist er null; ein Override sticht auch das,
- * denn er ist die ausdrueckliche Meldung eines Bedieners.
+ * denn er ist die ausdrueckliche Meldung eines Bedieners. Zählt die Stärke
+ * der Einheit nicht, ist auch der Override null (siehe {@link logistik}).
  */
 export function uebernachtung(
   zustand: Zustand,
   einheit: EinheitZustand,
 ): { readonly m: number; readonly w: number; readonly d: number } {
+  if (!einheit.staerkeZaehlt) return { m: 0, w: 0, d: 0 };
   const zahlen = logistik(zustand, einheit);
   const bedarf = einheit.sofortbedarf?.wert as { unterbringung?: boolean } | null | undefined;
   const gewuenscht = bedarf?.unterbringung === true;
@@ -313,9 +322,14 @@ export function uebernachtung(
 // K7 und K8 — Druck
 // ---------------------------------------------------------------------------
 
-/** **K7** — ein Abschnitt erscheint im Druck, wenn er Kraefte traegt und sein Typ es zulaesst. */
+/**
+ * **K7** — ein Abschnitt erscheint im Druck, wenn er Kraefte traegt und sein Typ es zulaesst.
+ *
+ * Gerechnet mit der **gemeldeten** Stärke: Ein Abschnitt, in dem nur
+ * Teileinheiten eines Zuges mit eigener Zahl stehen, hat Kräfte vor Ort.
+ */
 export function imDruckSichtbar(zustand: Zustand, abschnittId: string): boolean {
-  const staerke = abschnittStaerke(zustand, abschnittId);
+  const staerke = einheitenImAbschnitt(zustand, abschnittId).reduce<Staerke>((s, e) => staerkePlus(s, e.gemeldeteStaerke), STAERKE_NULL);
   const gesamt = staerke.fuehrer + staerke.unterfuehrer + staerke.mannschaft;
   return gesamt > 0 && !NICHT_IM_DRUCK.has(typDesAbschnitts(zustand, abschnittId));
 }

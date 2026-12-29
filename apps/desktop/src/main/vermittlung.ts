@@ -306,6 +306,8 @@ export class Vermittlung {
       case "staerketafelAnfordern":
       case "stabsuebersichtAnfordern":
       case "fachlageAnfordern":
+      case "zugAnfordern":
+      case "spaltenAnfordern":
       case "anforderungenAnfordern":
       case "fuestAnfordern":
       case "eingangskorbAnfordern":

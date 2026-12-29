@@ -241,6 +241,10 @@ export type {
   Fachlage,
   Fachlagebereich,
   Fachlagezeile,
+  EigeneSpalte,
+  Spaltenzelle,
+  Zugangaben,
+  Zugwahl,
   Statusspalte,
   Statustafel,
   Statuszeile,
@@ -600,3 +604,7 @@ export {
 
 // Fachlage (Stab-Review 2026-11-22): Wertelisten und ihre Wörter.
 export * from "./fachlage-werte.js";
+// S1-Ausbau: Stärkequelle und Spaltenarten, „Status seit" und OV-Abwesenheit.
+export * from "./zug-werte.js";
+export { ovAbwesenheit, statusSeit, type OvAbwesenheit } from "./statuszeit.js";
+export type { SpalteZustand } from "./zustand-spalten.js";

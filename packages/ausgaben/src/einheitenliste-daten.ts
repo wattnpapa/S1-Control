@@ -41,6 +41,8 @@ export interface Einheitenlistenzeile {
   readonly schicht: string;
   readonly staerke: Staerke;
   readonly gesamt: number;
+  /** Die gemeldete Stärke, wenn sie beim Zug oder bei den Teileinheiten zählt (S1-Ausbau §3); `staerke` ist dann null. */
+  readonly nichtGezaehlt?: Staerke;
   readonly eingetroffen: string;
   /** Die Zählklasse der einen Zählregel: Ist, erwartet oder beendet (Rückmarsch). */
   readonly klasse: "ist" | "erwartet" | "beendet" | "ausserhalb";
@@ -121,6 +123,9 @@ function listenzeile(zeile: projektion.Tabellenzeile, nr: number): Einheitenlist
     schicht: zellentext(zeile, "schicht"),
     staerke: zeile.staerke,
     gesamt: zeile.gesamt,
+    ...(zeile.staerkeZaehlt === false && summe(projektion.gemeldeteStaerkeDerZeile(zeile)) > 0
+      ? { nichtGezaehlt: projektion.gemeldeteStaerkeDerZeile(zeile) }
+      : {}),
     eingetroffen: zellentext(zeile, "eingetroffenAm"),
     klasse: zeile.zaehlklasse,
   };

@@ -128,6 +128,8 @@ export function unterbringungsbedarf(zustand: Zustand, einheiten: readonly Verso
 export function ohneUnterbringungsbedarf(zustand: Zustand, einheiten: readonly Versorgungseinheit[]): readonly Ohnebedarfszeile[] {
   const zeilen: Ohnebedarfszeile[] = [];
   for (const eintrag of einheiten) {
+    // Ihre Köpfe stehen beim Zug oder bei den Teileinheiten zur Zuweisung.
+    if (!eintrag.einheit.staerkeZaehlt) continue;
     const bedarf = uebernachtung(zustand, eintrag.einheit);
     if (bedarf.m + bedarf.w + bedarf.d > 0 || zuweisung(zustand, eintrag).id !== undefined) continue;
     const k = logistik(zustand, eintrag.einheit);

@@ -40,6 +40,7 @@ import { istNachtrag, istVerwaltungsschritt } from "./tagebuch-relevanz.js";
 import { anforderungsbezug, anforderungsname, anforderungssatz } from "./tagebuch-anforderung.js";
 import { klartextsatz } from "./tagebuch-klartext.js";
 import { rufgruppenname } from "./tagebuch-funk.js";
+import { spaltenname } from "./tagebuch-zug.js";
 import { bestellungsname } from "./tagebuch-versorgung.js";
 import { NACHRICHTENARTEN, nachrichtenname, nachrichtensatz, nachrichtenzeit, type Zeitstand } from "./tagebuch-nachrichten.js";
 import { nachrichtenverlauf, nachrichtenzeilenfelder } from "./tagebuch-nachrichtenbezug.js";
@@ -160,6 +161,12 @@ export const ART_TEXT: Readonly<Record<string, string>> = {
   PressemitteilungGeaendert: "Pressemitteilung geändert",
   StoerungGemeldet: "Störung gemeldet",
   StoerungGeaendert: "Störung geändert",
+  // Eigene Spalten (S1-Ausbau §5)
+  SpalteAngelegt: "Eigene Spalte angelegt",
+  SpalteGeaendert: "Eigene Spalte geändert",
+  SpalteEntfernt: "Eigene Spalte ausgeblendet",
+  SpalteWiederhergestellt: "Eigene Spalte wieder eingeblendet",
+  SpaltenwertGesetzt: "Wert einer eigenen Spalte gesetzt",
   // S4.3 Verpflegung
   MahlzeitenregelGesetzt: "Mahlzeitenregel gesetzt",
   AusgabestelleAngelegt: "Ausgabestelle angelegt",
@@ -222,6 +229,9 @@ export const FELD_TEXT: Readonly<Record<string, string>> = {
   eingetroffenAm: "Eintreffen",
   einsatzendeAm: "Einsatzende",
   rueckfuehrungAm: "Rückführung",
+  ovVerlassenAm: "OV verlassen",
+  uebergeordneteEinheitId: "Zug",
+  staerkeQuelle: "Stärke des Zuges",
   weiblich: "Weiblich",
   divers: "Divers",
   vegetarisch: "Vegetarisch",
@@ -407,6 +417,8 @@ function gegenstand(zustand: Zustand, eintrag: Katalogeintrag, id: Id | undefine
       return bestellungsname(zustand, id);
     case "rufgruppe":
       return rufgruppenname(zustand, id);
+    case "spalte":
+      return spaltenname(zustand, id);
     case "nachricht":
       return nachrichtenname(zustand, id);
     default:
@@ -600,6 +612,9 @@ function fachlicheZeit(ereignis: EingehendesEreignis): string | undefined {
   // Ein geänderter Einsatzbeginn ist der **Wert** der Zeile und nicht ihre
   // fachliche Zeit: Die Änderung geschah jetzt, nicht zum neuen Beginn.
   if (ereignis.typ === "EinsatzStammdatenGeaendert") return undefined;
+  // Ebenso die Rücknahme eines Statuswechsels: Ihre `ereignisZeit` ist die des
+  // wieder geltenden Status (`undo.ts`), nicht die der Rücknahme.
+  if (ereignis.typ === "StatusGesetzt" && ereignis.undoOf !== undefined) return undefined;
   for (const feld of ZEITFELDER) {
     const wert = nutzlastfeld(ereignis, feld);
     if (typeof wert === "string") return wert;

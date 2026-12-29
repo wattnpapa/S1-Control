@@ -9,7 +9,7 @@
  * Schritte lesen sie deshalb beim Abspielen aus dem Zustand.
  */
 
-import { ARCHIV_ABSCHNITT_ID, type Staerke, type Tabellenzeile } from "@s1/domaene";
+import { ARCHIV_ABSCHNITT_ID, projektion, type Staerke, type Tabellenzeile } from "@s1/domaene";
 
 import {
   abloesungZugesagt,
@@ -77,7 +77,8 @@ function abteilen(a: Abteilung, reihenfolge: number): Entwurfsbauer {
     const einheit = zustand.einheiten[a.von.id];
     if (einheit === undefined) return undefined;
     return aufteilung({
-      quelle: quelle(a.von.id, einheit.wirksameStaerke),
+      // Mit den Zugangaben: Was aus einer Teileinheit abgeteilt wird, bleibt im Zug.
+      quelle: { ...quelle(a.von.id, einheit.gemeldeteStaerke), ...projektion.zugangaben(zustand, einheit) },
       neueEinheitId: a.neueEinheitId,
       bezeichnung: a.bezeichnung,
       abgeteilteStaerke: a.staerke,

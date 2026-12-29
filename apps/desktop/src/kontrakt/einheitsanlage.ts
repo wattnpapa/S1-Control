@@ -12,7 +12,7 @@
  * `anlageAusVorlage` (in `bedienschritte.ts`) ihren Entwurf hier.
  */
 
-import type { Organisation, Staerke, TaktischeEbene } from "@s1/domaene";
+import type { Organisation, Staerke, StaerkeQuelle, TaktischeEbene } from "@s1/domaene";
 
 import type { Entwurf } from "./index.js";
 
@@ -30,6 +30,10 @@ export interface Einheitsanlage {
   readonly herkunft?: string;
   /** Nur auf dem Vorlagenweg. */
   readonly vorlageId?: string;
+  /** S1-Ausbau §3: der Zug, in dem die Einheit angelegt wird. */
+  readonly uebergeordneteEinheitId?: string;
+  /** S1-Ausbau §3: nur an einem Zug — welche Zahl gilt. */
+  readonly staerkeQuelle?: StaerkeQuelle;
 }
 
 /**
@@ -60,6 +64,8 @@ export function einheitsanlage(auftrag: Einheitsanlage): Entwurf {
       reihenfolge: auftrag.reihenfolge,
       istFuehrungDesAbschnitts: false,
       ...(auftrag.vorlageId === undefined ? {} : { vorlageId: auftrag.vorlageId }),
+      ...(auftrag.uebergeordneteEinheitId === undefined ? {} : { uebergeordneteEinheitId: auftrag.uebergeordneteEinheitId }),
+      ...(auftrag.staerkeQuelle === undefined ? {} : { staerkeQuelle: auftrag.staerkeQuelle }),
     },
   };
 }

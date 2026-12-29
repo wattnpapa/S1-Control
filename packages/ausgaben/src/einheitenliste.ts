@@ -43,6 +43,15 @@ function zelle(inhalt: string | number, klasse = ""): string {
   return klasse === "" ? `<td>${text}</td>` : `<td class="${klasse}">${text}</td>`;
 }
 
+/** Fü, UFü, He und Gesamt; was woanders zählt, steht in Klammern und nicht als Null. */
+function staerkezellen(zeile: Einheitenlistenzeile): string[] {
+  const s = zeile.nichtGezaehlt;
+  const zahlen = s === undefined
+    ? [zeile.staerke.fuehrer, zeile.staerke.unterfuehrer, zeile.staerke.mannschaft, zeile.gesamt]
+    : [s.fuehrer, s.unterfuehrer, s.mannschaft, s.fuehrer + s.unterfuehrer + s.mannschaft].map((zahl) => `(${String(zahl)})`);
+  return zahlen.map((zahl, i) => `        ${zelle(zahl, i === 3 ? "zahl gesamt" : "zahl")}`);
+}
+
 function einheitAlsHtml(zeile: Einheitenlistenzeile): string {
   return [
     `      <tr class="einheit${zeile.klasse === "erwartet" ? " erwartet" : ""}">`,
@@ -57,10 +66,7 @@ function einheitAlsHtml(zeile: Einheitenlistenzeile): string {
     `        ${zelle(zeile.geraete)}`,
     `        ${zelle(zeile.klasse === "erwartet" ? `${zeile.status} (erwartet)` : zeile.status)}`,
     `        ${zelle(zeile.schicht)}`,
-    `        ${zelle(zeile.staerke.fuehrer, "zahl")}`,
-    `        ${zelle(zeile.staerke.unterfuehrer, "zahl")}`,
-    `        ${zelle(zeile.staerke.mannschaft, "zahl")}`,
-    `        ${zelle(zeile.gesamt, "zahl gesamt")}`,
+    ...staerkezellen(zeile),
     `        ${zelle(zeile.eingetroffen, "zeit")}`,
     "      </tr>",
   ].join("\n");
@@ -143,7 +149,10 @@ function fussnote(daten: Einheitenlistendaten): string {
     daten.beendet === 0
       ? ""
       : ` ${anzahlText(daten.beendet)} im Bereich „Einsatz beendet“ ${daten.beendet === 1 ? "steht" : "stehen"} nicht in dieser Liste.`;
-  return `${anzahlText(daten.einheiten)} in ${String(daten.bereiche.length)} Bereichen.${beendet}`;
+  const klammern = daten.bereiche.some((b) => b.zeilen.some((z) => z.nichtGezaehlt !== undefined))
+    ? " Zahlen in Klammern zählen beim Zug oder bei den Teileinheiten und nicht noch einmal."
+    : "";
+  return `${anzahlText(daten.einheiten)} in ${String(daten.bereiche.length)} Bereichen.${beendet}${klammern}`;
 }
 
 const KOPFZEILE = [

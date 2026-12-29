@@ -191,6 +191,14 @@ Solange kein Schlüssel hinterlegt ist, wird nichts angeboten und nichts
 geholt, und die Anwendung sagt warum. Das ist die sichere Vorbelegung — ein
 Platzhalter, der alles annähme, sähe aus wie eine Prüfung und wäre keine.
 
+### Alle Arbeitsplätze auf denselben Stand
+
+Vor dem Einsatz gehören alle Arbeitsplätze einer Führungsstelle auf dieselbe
+Programmfassung. Eine ältere Fassung öffnet die Akte weiter, kennt aber keine
+Züge mit Teileinheiten: Sie zählt den Zug **und** seine Teileinheiten und
+zeigt eine zu hohe Stärke, ohne dass dort etwas falsch aussieht. Eigene
+Spalten und „OV verlassen“ zeigt sie nicht an; verloren geht nichts.
+
 ## Die Web-Schale im Container
 
 Für Rechner, auf denen sich S1-Control nicht starten lässt (fremde Geräte,

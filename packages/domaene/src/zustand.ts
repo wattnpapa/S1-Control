@@ -20,6 +20,8 @@
 
 import type { EreignisId } from "./ereignis.js";
 import type { Fachlagesammlungen } from "./zustand-fachlage.js";
+import type { SpalteZustand } from "./zustand-spalten.js";
+import type { Spaltenwert, StaerkeQuelle } from "./zug-werte.js";
 import type { NachrichtZustand } from "./zustand-nachricht.js";
 import type { Hlc } from "./hlc.js";
 import type { KanonischerWert } from "./kanonisch.js";
@@ -86,8 +88,16 @@ import type {
  * ohne LdF.
  * **18** (Review Runde 2): Nach Rücknahme und Neusichtung zählen Kenntnis und
  * Erledigung einer Stelle nur, wenn sie nach der neuen Sichtung kamen.
+ * **19** (S1-Ausbau, KONZEPT-S1-AUSBAU.md §3, §5): Züge mit Teileinheiten —
+ * `wirksameStaerke` ist für Einheiten null, deren Köpfe schon beim Zug oder bei
+ * den Teileinheiten zählen, dazu die abgeleiteten Felder `gemeldeteStaerke`,
+ * `staerkeZaehlt`, `teileinheitIds` —, der Zeitpunkt `ovVerlassenAm` und die
+ * eigenen Spalten (Entität `spalte`, `spaltenwerte/<id>` an der Einheit). Ein
+ * Schnappschuss der Fassung 18 trüge die abgeleiteten Felder nicht und führte
+ * die neuen Ereignisse als unbekannt. Eine Akte ohne diese Ereignisse faltet
+ * zu denselben Zahlen (`fold-zug-altakte.test.ts`).
  */
-export const FOLD_VERSION = 18;
+export const FOLD_VERSION = 19;
 
 /**
  * Eingangsabschnitt fuer Einheiten, deren Abschnitt (noch) nicht existiert
@@ -300,6 +310,14 @@ export interface EinheitZustand extends Anlage {
   readonly verfuegbarBis?: Feld<Zeitpunkt>;
   readonly einsatzendeAm?: Feld<Zeitpunkt>;
   readonly rueckfuehrungAm?: Feld<Zeitpunkt>;
+  /** S1-Ausbau §2: wann die Einheit ihren Standort (OV) verlassen hat. */
+  readonly ovVerlassenAm?: Feld<Zeitpunkt>;
+  /** S1-Ausbau §3: der gemeldete Zug; ob er gilt, sagt `wirksameUebergeordneteId`. */
+  readonly uebergeordneteEinheitId?: Feld<Id>;
+  /** S1-Ausbau §3: `EIGEN`, `TEILE` oder `null` für die Vorgabe. */
+  readonly staerkeQuelle?: Feld<string>;
+  /** S1-Ausbau §5: Werte der eigenen Spalten je `spalteId`. */
+  readonly spaltenwerte?: { readonly [spalteId: string]: Feld<Spaltenwert> };
   /** Override je Feld (§5.4). */
   readonly logistik: { readonly [feld: string]: Feld<number> };
   readonly sofortbedarf?: Feld<Sofortbedarf>;
@@ -341,8 +359,23 @@ export interface EinheitZustand extends Anlage {
   readonly wirksamerAbschnittId: Id;
   /** Ungeklemmt, kann negativ sein — die Bilanzgroesse fuer P4 (§5.4.2). */
   readonly wirksameStaerkeRechnerisch: StaerkeRechnerisch;
-  /** Je Rolle bei 0 geklemmt (§5.4.2). */
+  /**
+   * Die Stärke, die in Summen eingeht: je Rolle bei 0 geklemmt (§5.4.2) und
+   * **null, wenn die Köpfe an anderer Stelle zählen** (`staerkeZaehlt`). Wer
+   * die gemeldete Zahl zeigt oder als gesehenen Wert schreibt, nimmt
+   * {@link gemeldeteStaerke}.
+   */
   readonly wirksameStaerke: Staerke;
+  /** S1-Ausbau §3: die geklemmte Stärke der Einheit selbst, ob sie zählt oder nicht. */
+  readonly gemeldeteStaerke: Staerke;
+  /** Der Zug, zu dem die Einheit wirksam gehört; fehlt bei unbekanntem, entferntem oder aufgegangenem Zug und bei einem Zyklus. */
+  readonly wirksameUebergeordneteId?: Id;
+  /** Die wirksamen direkten Teileinheiten in Codepoint-Ordnung, ohne entfernte und aufgegangene. */
+  readonly teileinheitIds: readonly Id[];
+  /** Nur bei Einheiten mit Teileinheiten von Bedeutung. */
+  readonly wirksameStaerkeQuelle: StaerkeQuelle;
+  /** Zählt die Einheit mit ihrer eigenen Stärke (Zählregel, `fold-zug.ts`)? */
+  readonly staerkeZaehlt: boolean;
   readonly wirksamAufgegangen: boolean;
   readonly zaehlt: boolean;
 }
@@ -718,6 +751,13 @@ export type Konflikthinweis =
       readonly wert: string;
     }
   | {
+      /** S1-Ausbau §5: Der Wert einer eigenen Spalte passt nicht zu ihrer Art; er bleibt stehen. */
+      readonly art: "spaltenwertPasstNicht";
+      readonly feldpfad: string;
+      readonly spaltenart: string;
+      readonly ereignis: EreignisId;
+    }
+  | {
       readonly art: "wirkungslosGegenTerminalzustand";
       readonly feldpfad: string;
       readonly ereignis: EreignisId;
@@ -834,6 +874,8 @@ export interface Zustand extends Fachlagesammlungen {
   readonly rufgruppen?: { readonly [rufgruppeId: string]: RufgruppeZustand };
   /** Nachrichten N1: die Vordrucke. Fehlt, solange es keine gibt — wie `rufgruppen`. */
   readonly nachrichten?: { readonly [nachrichtId: string]: NachrichtZustand };
+  /** S1-Ausbau §5: die eigenen Spalten. Fehlt, solange es keine gibt — wie `rufgruppen`. */
+  readonly spalten?: { readonly [spalteId: string]: SpalteZustand };
   /** Deterministisch geordnet, und eine **Menge**: bytegleiche Eintraege fallen zusammen (§3.8). */
   readonly hinweise: readonly Konflikthinweis[];
   /** Nach `id` geordnet (§3.7). */

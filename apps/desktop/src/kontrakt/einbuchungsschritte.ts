@@ -21,6 +21,7 @@ export interface Einbuchungsstand {
   readonly status?: string | undefined;
   readonly schicht?: string | undefined;
   readonly eingetroffenAm?: string | undefined;
+  readonly ovVerlassenAm?: string | undefined;
 }
 
 /** Was gesetzt werden soll; leer heißt: bleibt, wie es ist. */
@@ -30,6 +31,24 @@ export interface Einbuchungswahl {
   readonly schicht?: string;
   /** Die Eintreffzeit, falls noch keine eingetragen ist. */
   readonly eingetroffenAm?: string;
+  /**
+   * Wann der Status galt, wenn das nicht jetzt ist (S1-Ausbau §2). Fehlt sie,
+   * gilt der Zeitpunkt des Eintragens; „jetzt“ gibt die Maske nicht mit. Ohne
+   * Statuswechsel hat sie nichts zu datieren und bleibt ohne Wirkung.
+   */
+  readonly statusZeit?: string;
+  /** Wann die Einheit ihren Standort verlassen hat; ein vorhandener Wert wird ersetzt. */
+  readonly ovVerlassenAm?: string;
+}
+
+function zeitpunkte(stand: Einbuchungsstand, wahl: Einbuchungswahl): Entwurf[] {
+  const schritt = (feld: "eingetroffenAm" | "ovVerlassenAm", vorher: string | undefined, neu: string): Entwurf => ({
+    typ: "ZeitpunktGesetzt", nutzlast: { einheitId: stand.einheitId, feld }, vorher: vorher ?? null, neu,
+  });
+  return [
+    ...(wahl.eingetroffenAm !== undefined && stand.eingetroffenAm === undefined ? [schritt("eingetroffenAm", undefined, wahl.eingetroffenAm)] : []),
+    ...(wahl.ovVerlassenAm !== undefined && stand.ovVerlassenAm !== wahl.ovVerlassenAm ? [schritt("ovVerlassenAm", stand.ovVerlassenAm, wahl.ovVerlassenAm)] : []),
+  ];
 }
 
 export function einbuchungsschritte(stand: Einbuchungsstand, wahl: Einbuchungswahl): readonly Entwurf[] {
@@ -39,13 +58,11 @@ export function einbuchungsschritte(stand: Einbuchungsstand, wahl: Einbuchungswa
     schritte.push({ typ: "EinheitVerschoben", nutzlast, vorher: stand.abschnittId, neu: wahl.abschnittId });
   }
   if (wahl.status !== undefined && wahl.status !== "" && wahl.status !== stand.status) {
-    schritte.push({ typ: "StatusGesetzt", nutzlast, vorher: stand.status ?? null, neu: wahl.status });
+    const datiert = wahl.statusZeit === undefined ? nutzlast : { ...nutzlast, ereignisZeit: wahl.statusZeit };
+    schritte.push({ typ: "StatusGesetzt", nutzlast: datiert, vorher: stand.status ?? null, neu: wahl.status });
   }
   if (wahl.schicht !== undefined && wahl.schicht !== "" && wahl.schicht !== stand.schicht) {
     schritte.push({ typ: "SchichtGesetzt", nutzlast, vorher: stand.schicht ?? null, neu: wahl.schicht });
   }
-  if (wahl.eingetroffenAm !== undefined && stand.eingetroffenAm === undefined) {
-    schritte.push({ typ: "ZeitpunktGesetzt", nutzlast: { ...nutzlast, feld: "eingetroffenAm" }, vorher: null, neu: wahl.eingetroffenAm });
-  }
-  return schritte;
+  return [...schritte, ...zeitpunkte(stand, wahl)];
 }

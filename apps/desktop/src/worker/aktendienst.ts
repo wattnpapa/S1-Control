@@ -121,6 +121,8 @@ import {
   type Staerketafelansicht,
   type Stabsuebersichtansicht,
   type Fachlageansicht,
+  type Spaltenansicht,
+  type Zugansicht,
   type Bedienergebnis,
   type Lagebild,
   type Mitteilung,
@@ -163,6 +165,7 @@ import { offeneVokabelkorrekturen, vokabelnKorrigieren } from "./vokabelkorrektu
 import { Bearbeitungssperren } from "./bearbeitungssperren.js";
 import { pruefeVorwert } from "./vorwertpruefung.js";
 import { pruefeGegenZustand } from "./zustandspruefung.js";
+import { spaltenansicht, zugansicht } from "./zugansichten.js";
 import { pruefeEinheitsteil } from "./einheitsteilpruefung.js";
 import { pruefeVersorgung } from "./versorgungspruefung.js";
 import { pruefeFunk } from "./funkpruefung.js";
@@ -1215,6 +1218,16 @@ export class Aktendienst {
   /** Die Stärketafeln des Sachgebiets 1 (Monitor: Abschnitte, Organisationen). */
   staerketafel(): Staerketafelansicht {
     return { lageZeiger: this.#lageZeiger, tafel: projektion.staerketafel(this.#zustand) };
+  }
+
+  /** Züge und Teileinheiten (S1-Ausbau §3): die Auswahl und wen „mitnehmen" trifft. */
+  zug(ruf: Extract<Ruf, { art: "zugAnfordern" }>): Zugansicht {
+    return zugansicht(this.#zustand, this.#lageZeiger, ruf.einheitIds);
+  }
+
+  /** Die eigenen Spalten (S1-Ausbau §5), auch die ausgeblendeten. */
+  spalten(): Spaltenansicht {
+    return spaltenansicht(this.#zustand, this.#lageZeiger);
   }
 
   /** Die Fachlage (Stab-Review 2026-11-22): alle Bereiche in einem Ruf. */
