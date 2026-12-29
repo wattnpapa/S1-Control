@@ -116,7 +116,7 @@ describe("Funktionalität: Demo-Einsatz anlegen", () => {
     const dienst = werkstatt.dienste.get(angelegt.akteId);
     const juengste = dienst?.tagebuch({ art: "tagebuchAnfordern", akteId: angelegt.akteId, anzahl: 1 }).zeilen[0];
     expect(juengste?.typ).toBe("EtbEintragErfasst");
-    expect(Math.abs(Date.now() - new Date(juengste?.wanduhr ?? "").getTime())).toBeLessThan(DEMO_ZEITLIMIT_MS);
+    expect(Math.abs(Date.now() - new Date(juengste?.wanduhr ?? "").getTime())).toBeLessThan(60_000);
     expect(dienst?.zustand.hinweise).toEqual([]);
   }, DEMO_ZEITLIMIT_MS);
 
