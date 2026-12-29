@@ -53,11 +53,16 @@ describe("Züge mit eigenen Spalten", () => {
   it("die Auswertung führt erst die Zugspalten, dann die eigenen, und summiert nur diese", () => {
     const eintrag = liesZip(auswertungAlsXlsx(lage(1))).find((e) => e.pfad === "xl/worksheets/sheet1.xml");
     const blatt = new TextDecoder().decode(eintrag?.bytes);
-    const zeile = (nr: number): string[] =>
-      [...(new RegExp(`<row r="${String(nr)}">.*?</row>`, "s").exec(blatt)?.[0] ?? "").matchAll(/<c [^>]*?(?:\/>|>.*?<\/c>)/g)].map(([zelle]) => zelle.replace(/<[^>]*>/g, ""));
-    expect(zeile(3).slice(-7)).toEqual(["Fü gemeldet", "UFü gemeldet", "He gemeldet", "Gesamt gemeldet", "Gehört zu Zug", "Zählt in", "Säcke 1"]);
+    // Leere Zellen fehlen im Blatt; gelesen wird deshalb nach Spaltenbuchstaben.
+    const zellen = (nr: number): ReadonlyMap<string, string> =>
+      new Map(
+        [...(new RegExp(`<row r="${String(nr)}">.*?</row>`, "s").exec(blatt)?.[0] ?? "").matchAll(/<c r="([A-Z]+)\d+".*?<\/c>/g)].map(([zelle, spalte]) => [spalte ?? "", zelle.replace(/<[^>]*>/g, "")]),
+      );
+    const spalten = [...zellen(3).keys()].slice(-7);
+    const zeile = (nr: number): string[] => spalten.map((spalte) => zellen(nr).get(spalte) ?? "");
+    expect(zeile(3)).toEqual(["Fü gemeldet", "UFü gemeldet", "He gemeldet", "Gesamt gemeldet", "Gehört zu Zug", "Zählt in", "Säcke 1"]);
     // Dieselben Köpfe stehen am Zug und an der Teileinheit: dort keine Summe.
-    expect(zeile(2).slice(-7)).toEqual(["", "", "", "", "", "", "123"]);
-    expect(zeile(6).slice(-7)).toEqual(["0", "1", "8", "9", "Einheit Z", "Zug „Einheit Z“", "100"]);
+    expect(zeile(2)).toEqual(["", "", "", "", "", "", "123"]);
+    expect(zeile(6)).toEqual(["0", "1", "8", "9", "Einheit Z", "Zug „Einheit Z“", "100"]);
   });
 });
