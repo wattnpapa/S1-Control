@@ -1322,6 +1322,7 @@ export class Aktendienst {
     const ausschnitt = projektion.einheitentabelle(this.#zustand, {
       ...tabellenoptionen(ruf),
       ...(ruf.zugeklappt === undefined ? {} : { zugeklappt: ruf.zugeklappt }),
+      ...(ruf.umEinheit === undefined ? {} : { umEinheit: ruf.umEinheit }),
       ...(ruf.mitFilterauswahl === undefined ? {} : { mitFilterauswahl: ruf.mitFilterauswahl }),
       ...(ruf.gliederung === undefined ? {} : { gliederung: ruf.gliederung }),
       ...(ruf.ohneLeereBereiche === undefined ? {} : { ohneLeereBereiche: ruf.ohneLeereBereiche }),

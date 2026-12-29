@@ -95,7 +95,7 @@ interface KopfzellenEigenschaften {
 }
 
 /** Die Zahlenzellen einer Kopfzeile rechts der Kopfzelle: Stärke und Gesamt. */
-function Kopfzellen({ spalten, staerke }: KopfzellenEigenschaften): React.JSX.Element {
+export function Kopfzellen({ spalten, staerke }: KopfzellenEigenschaften): React.JSX.Element {
   return (
     <>
       {spalten.slice(vorlauf(spalten)).map((spalte) => {
@@ -146,10 +146,12 @@ function Bereichskopfzeile({ bereich, spalten }: KopfzeileEigenschaften): React.
 }
 
 interface EinsatzkopfEigenschaften {
-  readonly gliederung: Tabellengliederung;
+  readonly gliederung: Pick<Tabellengliederung, "einsatz">;
   readonly spalten: readonly Spalte[];
   /** Ist die Tabelle gefiltert? Dann ist die Summe die der Auswahl. */
   readonly gefiltert: boolean;
+  /** Steht vor den Spalten die Spalte Abschnitt? Nur bei freier Gruppierung. */
+  readonly mitAbschnitt?: boolean;
 }
 
 /**
@@ -159,14 +161,14 @@ interface EinsatzkopfEigenschaften {
  * `kennzahlen.zaehlklasse`) und nennt daneben, was nicht darin steht: die
  * erwarteten Kräfte und alle erfassten Einheiten.
  */
-function Einsatzkopf({ gliederung, spalten, gefiltert }: EinsatzkopfEigenschaften): React.JSX.Element {
+export function Einsatzkopf({ gliederung, spalten, gefiltert, mitAbschnitt = false }: EinsatzkopfEigenschaften): React.JSX.Element {
   const { einsatz } = gliederung;
   const titel = `${kennzahlen.ZAEHLREGEL_TEXT}${gefiltert ? " — hier über die gefilterten Einheiten" : ""}`;
   const erwartet = summe(einsatz.erwartet);
   return (
     <tbody aria-label="Ist-Stärke gesamt">
       <tr className="bereichskopf einsatzkopf">
-        <th scope="rowgroup" colSpan={vorlauf(spalten)} title={titel}>
+        <th scope="rowgroup" colSpan={vorlauf(spalten) + Number(mitAbschnitt)} title={titel}>
           {gefiltert ? "Auswahl: Ist-Stärke" : "Ist-Stärke gesamt"}
           <span className="nebenwert">{` · ${String(einsatz.einheiten)} Einh.`}</span>
           {erwartet > 0 && <span className="nebenwert">{` · ${kennzahlen.erwartetText(erwartet)}`}</span>}

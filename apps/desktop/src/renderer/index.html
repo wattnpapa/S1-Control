@@ -1965,6 +1965,286 @@
         text-decoration: none;
       }
 
+      /* ---- Filter, Gruppierung, Detailansicht (S1-Ausbau §6) ----------- */
+
+      .einheitenkopf .klappmenue {
+        flex: none;
+      }
+      .einheitenkopf button[aria-pressed="true"] {
+        background: var(--kopf-bg);
+        box-shadow: inset 0 0 0 1px var(--text);
+        color: var(--text);
+        font-weight: 700;
+      }
+      .filterblatt {
+        position: absolute;
+        top: 100%;
+        right: 0;
+        z-index: 30;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        box-sizing: border-box;
+        width: 27rem;
+        max-width: calc(100vw - 16px);
+        max-height: min(70vh, 40rem);
+        margin-top: 6px;
+        padding: 12px;
+        background: var(--karte);
+        color: var(--text);
+        border: var(--rahmenbreite) solid var(--rahmen);
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+      }
+      .filterblatt .filtersuche {
+        margin: 0;
+      }
+      .filtermerkmale {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+      }
+      .filtermerkmal {
+        border-top: 1px solid var(--rahmen-weich);
+      }
+      .filtermerkmal h3 {
+        margin: 0;
+      }
+      .filtermerkmal h3 button {
+        display: flex;
+        gap: 6px;
+        width: 100%;
+        height: auto;
+        min-height: 34px;
+        align-items: center;
+        border: 0;
+        background: transparent;
+        color: var(--text);
+        text-align: left;
+      }
+      .filterblatt .kurz {
+        margin-left: auto;
+        color: var(--text-leise);
+        font-weight: 400;
+        font-size: 0.92em;
+        text-align: right;
+      }
+      .filtermerkmal ul {
+        list-style: none;
+        margin: 0 0 8px;
+        padding: 0;
+      }
+      .filtermerkmal li label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 30px;
+        margin: 0;
+        padding: 0 6px 0 22px;
+        color: var(--text);
+        font-size: var(--schrift);
+        letter-spacing: 0;
+        text-transform: none;
+      }
+      .filtermerkmal li label:hover {
+        background: var(--zeile-gewaehlt);
+      }
+      .filtermerkmal li input {
+        flex: none;
+        width: auto;
+        margin: 0;
+      }
+      .zahlgrenzen {
+        display: flex;
+        gap: 10px;
+        padding: 0 6px 8px 22px;
+      }
+      .zahlgrenzen input {
+        width: 7rem;
+      }
+      .filterfuss {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding-top: 8px;
+        border-top: var(--rahmenbreite) solid var(--rahmen-weich);
+      }
+      .filterfuss > span {
+        margin-right: auto;
+        font-weight: 700;
+      }
+      /* Unuebersehbar: Wer die gefilterte Tabelle sieht, sieht auch, dass
+         ihre Summe nicht die des Einsatzes ist. */
+      .filterband {
+        margin: 0 0 9px;
+        padding: 8px 10px;
+        background: var(--warn-bg);
+        border: var(--rahmenbreite) solid var(--warn-linie);
+        border-left-width: 5px;
+        color: var(--warn-text);
+      }
+      .filterband p {
+        margin: 6px 0 0;
+      }
+      .filtermarken {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        margin-top: 6px;
+      }
+      .filtermarke {
+        height: auto;
+        min-height: 26px;
+        max-width: 100%;
+        padding: 3px 8px;
+        background: var(--karte);
+        color: var(--text);
+        border: var(--rahmenbreite) solid var(--warn-linie);
+        text-align: left;
+        white-space: normal;
+      }
+      .einheiten .gruppenknopf {
+        height: auto;
+        padding: 2px 4px;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        white-space: normal;
+        text-align: left;
+      }
+      .einheitendetail {
+        position: sticky;
+        top: 8px;
+        flex: 1 1 21rem;
+        box-sizing: border-box;
+        min-width: 0;
+        max-width: 30rem;
+        max-height: calc(100vh - 16px);
+        overflow-y: auto;
+        padding: 13px;
+        background: var(--karte);
+        border: var(--rahmenbreite) solid var(--rahmen);
+        border-top: 3px solid var(--kartenkante-farbe);
+      }
+      .lagespalten.mit-detail > .einheiten {
+        flex-basis: 24rem;
+      }
+      .detailschliessen {
+        float: right;
+      }
+      .einheitendetail header {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+      .einheitendetail header h2,
+      .einheitendetail header p {
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+      .einheitendetail h3 {
+        margin: 14px 0 4px;
+      }
+      .einheitendetail dl {
+        margin: 0;
+      }
+      .einheitendetail dl > div {
+        display: grid;
+        grid-template-columns: 9rem minmax(0, 1fr);
+        gap: 8px;
+        padding: 3px 0;
+        border-bottom: 1px solid var(--rahmen-weich);
+      }
+      .einheitendetail dt {
+        color: var(--text-leise);
+      }
+      .einheitendetail dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+        white-space: pre-line;
+      }
+      .einheitendetail ul {
+        margin: 0;
+        padding-left: 1.1rem;
+      }
+      .einheitendetail button.alsLink,
+      .filterband button.alsLink {
+        height: auto;
+        padding: 4px 2px;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        line-height: 1.3;
+        text-decoration: underline;
+        text-align: left;
+        white-space: normal;
+      }
+      .einheitendetail .untertabellen {
+        flex-direction: column;
+        gap: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+      }
+      .untertabellen li > span {
+        display: inline-block;
+        max-width: calc(100% - 4.5rem);
+        vertical-align: top;
+      }
+      .einheitenkopf .ausgabedatei {
+        order: 1;
+        flex-basis: 100%;
+      }
+      .untertabellen li small {
+        display: block;
+        color: var(--text-leise);
+      }
+      .tagebuchauszug time {
+        color: var(--text-leise);
+        font-variant-numeric: tabular-nums;
+      }
+      .tagebuchauszug + button {
+        margin-top: 8px;
+      }
+      @media (pointer: coarse) {
+        .filtermerkmal h3 button,
+        .filtermerkmal li label,
+        .filtermarke,
+        .einheiten .gruppenknopf,
+        .einheitendetail button.alsLink {
+          min-height: 44px;
+        }
+        .detailschliessen {
+          min-width: 44px;
+          min-height: 44px;
+        }
+      }
+      @media (max-width: 900px), (max-height: 500px) {
+        /* Beide Blaetter von unten, wie .auswahlblatt. */
+        .filterblatt,
+        .einheitendetail {
+          position: fixed;
+          inset: auto 0 0;
+          z-index: 55;
+          width: 100%;
+          max-width: none;
+          max-height: 85vh;
+          max-height: 85dvh;
+          margin: 0;
+          padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+          border-width: 3px 0 0;
+          box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.35);
+        }
+        .filterblatt {
+          height: 85vh;
+          height: 85dvh;
+        }
+        .einheitendetail.leer {
+          display: none;
+        }
+      }
+
       /* ---- Die Nebenblaetter (M5) -------------------------------------- */
 
       /* Aufgeschlagen, gelesen, wieder zugeklappt — nicht das, was waehrend

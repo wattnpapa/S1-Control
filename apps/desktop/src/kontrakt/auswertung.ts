@@ -47,7 +47,14 @@ export const TABELLENAUSWERTUNG = {
   zugeklappt: z.array(z.string()).max(1_000).optional(),
   /** Die Auswahl des Filtermenüs mitliefern — nur, solange es offen ist. */
   mitFilterauswahl: z.boolean().optional(),
+  /** Nur diese Einheit, ihr Zug und ihre Teileinheiten — für die Detailansicht. */
+  umEinheit: z.string().min(1).optional(),
 } as const;
+
+/** Dieselben Felder als Typ, für das Fenster. */
+export type Auswertungsfelder = z.infer<z.ZodObject<typeof TABELLENAUSWERTUNG>>;
+export type Filterbedingungswahl = z.infer<typeof zFilterbedingung>;
+export type Gruppierungsangabe = z.infer<typeof zGruppierungswahl>;
 
 /** Was die Ausgabe `auswahl` zeigt: die Sicht der Tabelle ohne Ausschnitt. */
 export const zAuswahlsicht = z.object({

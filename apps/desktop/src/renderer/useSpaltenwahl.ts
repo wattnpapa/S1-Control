@@ -86,12 +86,12 @@ export function useSpaltenwahl(mitAbschnitt: boolean): Spaltenwahl {
 }
 
 /** Kurz, was das Menü gerade eingestellt hat — für die Filterzeile. */
-export function spaltenzustand(wahl: Pick<Spaltenwahl, "gruppen" | "gliederung" | "stillgelegte">): string {
+export function spaltenzustand(wahl: Pick<Spaltenwahl, "gruppen" | "gliederung" | "stillgelegte">, gruppiertNach?: string): string {
   const titel = projektion.SPALTENGRUPPEN.filter((gruppe) => wahl.gruppen.includes(gruppe)).map(
     (gruppe) => GRUPPENTITEL[gruppe] ?? gruppe,
   );
   return [
-    wahl.gliederung.an ? "Gliederung nach Bereich" : "",
+    gruppiertNach !== undefined ? `Gruppiert nach ${gruppiertNach}` : wahl.gliederung.an ? "Gliederung nach Bereich" : "",
     `Spalten ${titel.join(", ")}`,
     wahl.stillgelegte ? "mit Stillgelegten" : "",
   ]

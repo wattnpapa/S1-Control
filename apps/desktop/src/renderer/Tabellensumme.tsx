@@ -61,6 +61,8 @@ interface Eigenschaften {
   readonly ausschnitt: boolean;
   /** Steht vor den Spalten die Spalte Abschnitt? Nur in der flachen Gesamtliste. */
   readonly mitAbschnitt?: boolean;
+  /** Schränken Filter, Suche oder Status ein? Dann ist auch die erste Zeile eine Teilsumme. */
+  readonly gefiltert?: boolean;
 }
 
 /**
@@ -85,7 +87,7 @@ function Summenzeile({ werte, breite }: { werte: Zeilenwerte; breite: number }):
   );
 }
 
-export function Tabellensumme({ zeilen, spalten, ausschnitt, mitAbschnitt = true }: Eigenschaften): React.JSX.Element {
+export function Tabellensumme({ zeilen, spalten, ausschnitt, mitAbschnitt = true, gefiltert = false }: Eigenschaften): React.JSX.Element {
   const summen = tabellensummen(zeilen);
   const breite = spalten.length + (mitAbschnitt ? 1 : 0);
   const zusatz = ausschnitt ? " (Ausschnitt)" : "";
@@ -93,7 +95,7 @@ export function Tabellensumme({ zeilen, spalten, ausschnitt, mitAbschnitt = true
     <tfoot>
       <Summenzeile
         breite={breite}
-        werte={{ titel: `Ist-Stärke${zusatz}`, staerke: summen.ist, hinweis: kennzahlen.ZAEHLREGEL_TEXT }}
+        werte={{ titel: `${gefiltert ? "Auswahl: Ist-Stärke" : "Ist-Stärke"}${zusatz}`, staerke: summen.ist, hinweis: kennzahlen.ZAEHLREGEL_TEXT }}
       />
       {koepfe(summen.erwartet) > 0 && (
         <Summenzeile

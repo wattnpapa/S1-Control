@@ -12,6 +12,8 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { Abschnittsbaum } from "./Abschnittsbaum.js";
+import { Einheitendetail } from "./Einheitendetail.js";
+import { istSchmal, useDetailansicht } from "./useDetailansicht.js";
 import { Einheitentabelle } from "./Einheitentabelle.js";
 import { Ausgaben } from "./Ausgaben.js";
 import { useLagesprung } from "./nachrichtenbezug.js";
@@ -30,6 +32,7 @@ export interface LageEigenschaften {
 export function Lage({ blatt, aufBlatt }: LageEigenschaften): React.JSX.Element {
   const [abschnittId, setzeAbschnittId] = useState<string | undefined>(undefined);
   const [einheitId, setzeEinheitId] = useState<string | undefined>(undefined);
+  const detail = useDetailansicht();
   const [scannerOffen, setzeScannerOffen] = useState(false);
   /** „Im Tagebuch zeigen“: Das Tagebuch beginnt dann auf die gewählte Einheit beschränkt. */
   const [tagebuchAufEinheit, setzeTagebuchAufEinheit] = useState(false);
@@ -60,9 +63,20 @@ export function Lage({ blatt, aufBlatt }: LageEigenschaften): React.JSX.Element 
     ),
   );
 
+  // Die Auswahl hält die Lage, das Blatt der Arbeitsplatz: Das Tagebuch
+  // filtert dann nach genau dieser Einheit.
+  const zeigeImTagebuch =
+    aufBlatt === undefined
+      ? undefined
+      : (gewaehlt: string): void => {
+          setzeEinheitId(gewaehlt);
+          setzeTagebuchAufEinheit(true);
+          aufBlatt("tagebuch");
+        };
+
   return (
     <section aria-label="S1" className="lage">
-      <div className="lagespalten" hidden={blatt !== "lage"}>
+      <div className={detail.offen ? "lagespalten mit-detail" : "lagespalten"} hidden={blatt !== "lage"}>
         <Abschnittsbaum
           gewaehlt={abschnittId}
           aufWahl={(gewaehlt) => {
@@ -80,18 +94,21 @@ export function Lage({ blatt, aufBlatt }: LageEigenschaften): React.JSX.Element 
           aufScanner={() => {
             setzeScannerOffen(true);
           }}
-          // Die Auswahl hält die Lage, das Blatt der Arbeitsplatz: Das
-          // Tagebuch filtert dann nach genau dieser Einheit.
-          aufTagebuch={
-            aufBlatt === undefined
-              ? undefined
-              : (gewaehlt) => {
-                  setzeEinheitId(gewaehlt);
-                  setzeTagebuchAufEinheit(true);
-                  aufBlatt("tagebuch");
-                }
-          }
+          aufTagebuch={zeigeImTagebuch}
+          detail={detail}
         />
+        {detail.offen && (
+          <Einheitendetail
+            einheitId={einheitId}
+            aufEinheit={setzeEinheitId}
+            aufTagebuch={zeigeImTagebuch}
+            aufSchliessen={() => {
+              // Schmal liegt sie als Blatt über der Tabelle: Schließen legt nur dieses Blatt weg.
+              if (istSchmal() && einheitId !== undefined) setzeEinheitId(undefined);
+              else detail.schalte();
+            }}
+          />
+        )}
       </div>
 
       {blatt === "ausgaben" && <Ausgaben />}

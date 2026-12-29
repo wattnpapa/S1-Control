@@ -24,7 +24,7 @@ const koepfe = (zahl: number): string => (zahl === 1 ? "1 Kopf" : `${String(zahl
 export function nichtGezaehltTexte({ beimZug, beiTeileinheiten }: NichtGezaehlt): readonly string[] {
   const satz = (menge: Einheitenkoepfe, wo: string): readonly string[] =>
     menge.ist + menge.erwartet === 0 ? [] : [`dazu ${mitErwarteten(menge.ist, menge.erwartet, koepfe)}, gezählt ${wo}`];
-  return [...satz(beimZug, "beim Zug"), ...satz(beiTeileinheiten, "bei Teileinheiten außerhalb der Auswahl")];
+  return [...satz(beimZug, "beim Zug"), ...satz(beiTeileinheiten, "bei ihren Teileinheiten")];
 }
 
 /** „Atemschutzgeräteträger/in (AGT): 18 Personen vor Ort, 3 erwartet“. */

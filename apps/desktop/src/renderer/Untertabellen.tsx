@@ -133,6 +133,11 @@ function Fahrzeugliste({
   );
 }
 
+/** Funktionen, Zusatzqualifikationen und Fahrerlaubnis, wie im Bogen eingetragen (S1-Ausbau §6). */
+function befaehigungen({ funktionen = [], zusatzqualifikationen = [], fahrerlaubnisse = [] }: Untertabelle["personen"][number]): string {
+  return [...new Set([...funktionen, ...zusatzqualifikationen]), ...(fahrerlaubnisse.length === 0 ? [] : [`Fahrerlaubnis ${fahrerlaubnisse.join(", ")}`])].join(" · ");
+}
+
 function Personenliste({
   personen,
   aufMaske,
@@ -150,6 +155,7 @@ function Personenliste({
                 {person.name}
                 {person.rolle === undefined ? "" : ` · ${einheitsteilTitel(person.rolle)}`}
                 {person.entfernt && " · entfernt"}
+                {befaehigungen(person) !== "" && <small>{befaehigungen(person)}</small>}
               </span>
               {person.entfernt ? (
                 <Symbol zeichen="↺" text="Person wiederherstellen" auf={() => { aufHerstellen(personWiederherstellen(person.id)); }} />

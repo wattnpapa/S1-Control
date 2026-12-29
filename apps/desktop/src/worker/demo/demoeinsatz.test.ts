@@ -184,6 +184,32 @@ describe("Funktionalität: Demo-Einsatz", () => {
     expect(zeile(EH.wLe.id)?.eigeneWerte?.[SPALTE_BELEHRUNG]?.wert).toBeNull();
   });
 
+  it("Szenario: Filter nach Qualifikation, Fahrzeugtyp und OV finden Einheiten, Gruppen tragen Zwischensummen (S1-Ausbau §6)", () => {
+    type Filter = NonNullable<Parameters<typeof platz.dienst.tabelle>[0]["filter"]>;
+    const tabelle = (filter: Filter) => platz.dienst.tabelle({ art: "tabelleAnfordern", akteId: "akte-demo", anzahl: 200, filter });
+
+    // „Wie viele Atemschutzgeräteträger habe ich vor Ort und wo?“ — vor Ort und beendet getrennt, dazu Einheiten ohne Personen.
+    const agt = tabelle([{ merkmal: "qualifikation", werte: ["q:AGT"] }]);
+    expect(agt.zeilen.length).toBeGreaterThanOrEqual(5);
+    expect(new Set(agt.zeilen.map((z) => z.zellen["organisation"]?.wert)).size).toBeGreaterThanOrEqual(2);
+    expect(agt.auswahl?.zahlen[0]?.ist).toBeGreaterThanOrEqual(15);
+    expect(agt.auswahl?.ohnePersonen?.einheiten).toBeGreaterThanOrEqual(3);
+
+    // „Welche Einheiten haben einen Bagger?“
+    const bagger = tabelle([{ merkmal: "fahrzeugtyp", werte: ["v:Bagger"] }]);
+    expect(bagger.zeilen.map((z) => z.einheitId)).toEqual([EH.rOl.id]);
+
+    // „Alle Einheiten des OV Oldenburg“ — aus Bögen und von Hand erfasst.
+    const ov = tabelle([{ merkmal: "herkunft", werte: ["ov:oldenburg ni"] }]);
+    expect(ov.zeilen.map((z) => z.einheitId)).toEqual(expect.arrayContaining([EH.bOl.id, TECHNISCHER_ZUG]));
+
+    // „Kräfte je Einheitstyp“: Die Zwischensummen ergeben die Ist-Stärke, auch mit Zügen.
+    const { gruppierung } = platz.dienst.tabelle({ art: "tabelleAnfordern", akteId: "akte-demo", anzahl: 200, gruppierung: { nach: "einheitstyp" } });
+    const koepfe = (s: { fuehrer: number; unterfuehrer: number; mannschaft: number }): number => s.fuehrer + s.unterfuehrer + s.mannschaft;
+    expect(gruppierung?.gruppen.reduce((n, g) => n + koepfe(g.staerke), 0)).toBe(koepfe(kennzahlen.zaehlstand(platz.dienst.zustand).ist));
+    expect(gruppierung?.gruppen.some((g) => g.nichtGezaehlt.beimZug.ist > 0)).toBe(true);
+  });
+
   it("Szenario: die Übersicht zeigt Kräfte nach Status und offene Aufträge (Stab-Review 2026-11-22)", () => {
     const { uebersicht } = platz.dienst.stabsuebersicht();
     expect(uebersicht.kraefte.length).toBeGreaterThanOrEqual(3);

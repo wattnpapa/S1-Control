@@ -59,7 +59,7 @@ export function auswahllisteAlsHtml(daten: Auswahllistendaten, kopf: Ausgabekopf
   const koepfe = [...SPALTEN, ...daten.eigeneSpalten.map((s) => s.name)];
   const tabelle = [
     '  <table class="liste" style="font-size:8pt">',
-    `    <thead><tr>${koepfe.map((k) => `<th scope="col">${htmlMaskieren(k)}</th>`).join("")}</tr></thead>`,
+    `    <thead><tr>${koepfe.map((k, i) => `<th scope="col"${i < SPALTEN.length ? ' style="white-space:nowrap"' : ""}>${htmlMaskieren(k)}</th>`).join("")}</tr></thead>`,
     ...daten.gruppen.map((g) => gruppeAlsHtml(g, daten.eigeneSpalten.length)),
     ...(daten.gruppen.length === 0 ? [`    <tbody><tr><td colspan="${String(koepfe.length)}">Keine Einheit erfüllt diese Bedingungen.</td></tr></tbody>`] : []),
     `    <tfoot><tr style="font-weight:700"><th scope="row" colspan="${String(VOR_DER_STAERKE)}" style="text-align:left">${eingeschraenkt(daten) ? "Vor Ort in der Auswahl" : "Vor Ort (Ist-Stärke)"}</th>${staerkezellen(daten.ist, false).join("")}<td colspan="${String(1 + daten.eigeneSpalten.length)}"></td></tr></tfoot>`,

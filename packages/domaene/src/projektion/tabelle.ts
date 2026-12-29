@@ -550,6 +550,8 @@ export interface Tabellenoptionen {
   readonly zugeklappt?: readonly string[];
   /** Die Auswahl für das Filtermenü mitliefern ({@link Tabellenausschnitt.filterauswahl}). */
   readonly mitFilterauswahl?: boolean;
+  /** Nur diese Einheit, ihr Zug und ihre Teileinheiten — für die Detailansicht einer Zeile, die der Ausschnitt nicht enthält. */
+  readonly umEinheit?: Id;
   /** Ausschnitt für die Übertragung: ab welcher Zeile. */
   readonly von?: number;
   /** Ausschnitt: wie viele Zeilen höchstens. */
@@ -593,6 +595,14 @@ export interface Tabellenausschnitt {
   readonly eigeneSpalten?: readonly EigeneSpalte[];
 }
 
+/** Alle Einheiten oder, mit `umEinheit`, nur sie, ihr Zug und ihre Teileinheiten. */
+function einheitenUm(zustand: Zustand, id: Id | undefined): readonly EinheitZustand[] {
+  if (id === undefined) return Object.values(zustand.einheiten);
+  const einheit = zustand.einheiten[id];
+  if (einheit === undefined) return [];
+  return [id, ...(einheit.wirksameUebergeordneteId === undefined ? [] : [einheit.wirksameUebergeordneteId]), ...einheit.teileinheitIds].flatMap((e) => zustand.einheiten[e] ?? []);
+}
+
 /**
  * Die Tabelle, gefiltert und auf einen Ausschnitt beschnitten.
  *
@@ -611,7 +621,7 @@ export function einheitentabelle(
   const suche = optionen.suche?.trim().toLocaleLowerCase("de-DE") ?? "";
   const index = einheitenindex(zustand);
   const bedingungen = wirksameBedingungen(optionen.filter);
-  const vorFilter = Object.values(zustand.einheiten).filter((einheit) => {
+  const vorFilter = einheitenUm(zustand, optionen.umEinheit).filter((einheit) => {
     if (optionen.mitStillgelegten !== true && (einheit.entfernt?.wert === true || einheit.wirksamAufgegangen)) {
       return false;
     }

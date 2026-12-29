@@ -60,6 +60,7 @@ import type {
   Uebernahmeergebnis,
   Umgebung,
   Untertabellenansicht,
+  Auswertungsfelder,
 } from "../kontrakt/index.js";
 
 /** Wie viele Hinweise das Fenster höchstens behält. */
@@ -103,6 +104,8 @@ export interface Tabellenfilter {
   readonly gliederung?: boolean;
   /** Mit Gliederung: Bereiche ohne Einheiten weglassen. */
   readonly ohneLeereBereiche?: boolean;
+  /** S1-Ausbau §6: Filter und Gruppierung nach Merkmalen (`useAuswertung.ts`). */
+  readonly auswertung?: Auswertungsfelder;
   readonly von?: number;
 }
 
@@ -585,6 +588,7 @@ export const useLaden = create<Laden>((setze, hole) => {
         ...(filter.status === undefined || filter.status.length === 0 ? {} : { status: [...filter.status] }),
         ...(filter.gliederung === true ? { gliederung: true } : {}),
         ...(filter.gliederung === true && filter.ohneLeereBereiche === true ? { ohneLeereBereiche: true } : {}),
+        ...filter.auswertung,
       }));
     },
 

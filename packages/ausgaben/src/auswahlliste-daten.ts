@@ -25,7 +25,7 @@ export interface Auswahlzeile {
   readonly fahrzeuge: string;
   readonly status: string;
   readonly staerke: Staerke;
-  /** Die gemeldete Stärke, wenn sie woanders zählt; `staerke` ist dann null. */
+  /** Die gemeldete Stärke oder die Summe der Teileinheiten, wenn die Köpfe woanders zählen; `staerke` ist dann null. */
   readonly nichtGezaehlt?: Staerke;
   readonly bemerkung: string;
   /** Je Spalte aus `eigeneSpalten` ein Text, Zahlen als Zahl. */
@@ -72,7 +72,7 @@ function bedingungen(zustand: Zustand, sicht: Auswahlsicht, tabelle: projektion.
 
 function auswahlzeile(zeile: projektion.Tabellenzeile, gruppe: string, spalten: readonly EigeneSpalte[]): Auswahlzeile {
   const text = (schluessel: string): string => zeile.zellen[schluessel]?.text ?? "";
-  const gemeldet = projektion.gemeldeteStaerkeDerZeile(zeile);
+  const gemeldet = (zeile.wirksameStaerkeQuelle === "TEILE" ? zeile.teileinheitenSumme : undefined) ?? projektion.gemeldeteStaerkeDerZeile(zeile);
   return {
     einheitId: zeile.einheitId,
     gruppe,

@@ -28,6 +28,16 @@ export function istGemerkt(schluessel: string): boolean {
   }
 }
 
+/** Nimmt einen Merker zurück — für Einstellungen, die man an- und ausschaltet. */
+export function vergiss(schluessel: string): void {
+  SITZUNG.delete(schluessel);
+  try {
+    globalThis.localStorage.removeItem(schluessel);
+  } catch {
+    // Gesperrt: Es stand nur in der Sitzung.
+  }
+}
+
 export function merke(schluessel: string): void {
   try {
     globalThis.localStorage.setItem(schluessel, "1");

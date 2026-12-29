@@ -19,7 +19,7 @@
  * schnelleres Zeichnen, sondern weniger zu zeichnen.
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import { projektion, type Spalte, type Tabellenzeile } from "@s1/domaene";
 
@@ -39,9 +39,15 @@ import { StatusLeiste } from "./Statusleiste.js";
 import { istZahl } from "./Einheitenzelle.js";
 import { ohneAusgeblendete, spaltenFuerAnzeige } from "./Einheitenspalten.js";
 import { Tabellensumme } from "./Tabellensumme.js";
-import { GegliederteZeilen, type Gliederungswahl } from "./Tabellengliederung.js";
+import { GegliederteZeilen } from "./Tabellengliederung.js";
 import { spaltenzustand, umgeschaltet, useSpaltenwahl } from "./useSpaltenwahl.js";
 import { istGemerkt, merke } from "./geraetemerker.js";
+import { Auswertungsleiste, gezeigteSicht } from "./Auswertungsleiste.js";
+import { Filterband, istGefiltert } from "./Filterband.js";
+import { GruppierteZeilen } from "./GruppierteZeilen.js";
+import { useAuswertung } from "./useAuswertung.js";
+import { useTabellenfilter } from "./useTabellenfilter.js";
+import type { Detailansicht } from "./useDetailansicht.js";
 
 /** Merker je Gerät: Hier wurde schon eine Zelle geschrieben, der Hinweis darunter darf gehen. */
 export const ZELLHINWEIS = "s1.zellehinweis";
@@ -71,30 +77,8 @@ export interface EinheitentabelleEigenschaften {
   readonly aufTagebuch?: ((einheitId: string) => void) | undefined;
   /** „Erfassungsbogen einlesen …" im Hauptknopf: Der Scanner hängt an der Lage. */
   readonly aufScanner?: (() => void) | undefined;
-}
-
-interface Filterwahl {
-  readonly abschnittId: string | undefined;
-  readonly suche: string;
-  readonly statuswahl: readonly string[];
-  readonly gliederung: Gliederungswahl;
-  readonly stillgelegte: boolean;
-}
-
-/** Bestellt den Ausschnitt beim Worker, sobald sich ein Filter ändert. */
-function useTabellenfilter({ abschnittId, suche, statuswahl, gliederung, stillgelegte }: Filterwahl): void {
-  const setzeTabellenfilter = useLaden((zustand) => zustand.setzeTabellenfilter);
-  const akteId = useLaden((zustand) => zustand.akteId);
-  useEffect(() => {
-    if (akteId === undefined) return;
-    void setzeTabellenfilter({
-      ...(abschnittId === undefined ? {} : { abschnittId }),
-      ...(suche === "" ? {} : { suche }),
-      ...(statuswahl.length === 0 ? {} : { status: statuswahl }),
-      ...(gliederung.an ? { gliederung: true, ohneLeereBereiche: gliederung.ohneLeere } : {}),
-      ...(stillgelegte ? { mitStillgelegten: true } : {}),
-    });
-  }, [akteId, abschnittId, suche, statuswahl, gliederung, stillgelegte, setzeTabellenfilter]);
+  /** Die Detailansicht daneben (S1-Ausbau §6); solange sie offen ist, entfallen die Untertabellen darunter. */
+  readonly detail?: Detailansicht | undefined;
 }
 
 function istNurLesen(einsatzStatus: string | undefined): boolean {
@@ -180,12 +164,13 @@ function useTabellenkuerzel({ markiert, maske, nurLesen, zellen, setzeMaske, heb
   );
 }
 
-export function Einheitentabelle({ abschnittId, einheitId, aufEinheit, aufTagebuch, aufScanner }: EinheitentabelleEigenschaften): React.JSX.Element {
+export function Einheitentabelle({ abschnittId, einheitId, aufEinheit, aufTagebuch, aufScanner, detail }: EinheitentabelleEigenschaften): React.JSX.Element {
   const laden = useLaden();
   const wahl = useSpaltenwahl(abschnittId !== undefined);
   const [suche, setzeSuche] = useState("");
   /** Der Statusfilter — leer heißt alle; die Leiste zählt auch die Abgewählten. */
   const [statuswahl, setzeStatuswahl] = useState<readonly string[]>([]);
+  const auswertung = useAuswertung();
   const [maske, setzeMaske] = useState<Einheitenmaske>(undefined);
   /** Mehrfachauswahl für „verschieben (auch mehrere)“ und das Zusammenführen. */
   const markierung = useEinheitenmarkierung(aufEinheit);
@@ -197,7 +182,7 @@ export function Einheitentabelle({ abschnittId, einheitId, aufEinheit, aufTagebu
   const nurLesen = istNurLesen(laden.lagebild?.einsatzStatus);
   const tabelle = tabellenwerte(laden.tabelle);
 
-  useTabellenfilter({ abschnittId, suche, statuswahl, gliederung: wahl.gliederung, stillgelegte: wahl.stillgelegte });
+  useTabellenfilter({ abschnittId, suche, statuswahl, gliederung: wahl.gliederung, stillgelegte: wahl.stillgelegte, auswertung: auswertung.felder });
   useTabellenkuerzel({ markiert: markiert.length, maske, nurLesen, zellen, setzeMaske, hebeAuswahlAuf: markierung.hebeAuf });
 
   const { gruppen, ausgeblendet } = wahl;
@@ -219,6 +204,13 @@ export function Einheitentabelle({ abschnittId, einheitId, aufEinheit, aufTagebu
   };
   // Die Spalte Abschnitt nur in der flachen Gesamtliste (Leitsatz 4).
   const mitAbschnitt = abschnittId === undefined && !tabelle.gegliedert;
+  const filterangaben = {
+    auswertung,
+    suche: { wert: suche, aufSuche: setzeSuche },
+    status: { wahl: statuswahl, aufAlle: () => { setzeStatuswahl([]); } },
+    abschnittName,
+    auswahl: laden.tabelle?.auswahl,
+  };
   const zeileFuer = zeilenbauer(spalten, umgebung, { markiert, einheitId, mitAbschnitt });
 
   return (
@@ -226,10 +218,19 @@ export function Einheitentabelle({ abschnittId, einheitId, aufEinheit, aufTagebu
       <Einheitenkopf
         zahl={einheitenzahl(tabelle.gesamtzahl, abschnittName)}
         nurLesen={nurLesen}
-        suche={{ wert: suche, aufSuche: setzeSuche }}
+        suche={filterangaben.suche}
         aufMaske={setzeMaske}
         aufScanner={aufScanner}
         spalten={wahl}
+        werkzeuge={
+          <Auswertungsleiste
+            auswertung={auswertung}
+            tabelle={laden.tabelle}
+            wahl={wahl}
+            sicht={gezeigteSicht({ abschnittId, suche, statuswahl, stillgelegte: wahl.stillgelegte, auswertung })}
+            detail={detail}
+          />
+        }
       />
       {!nurLesen && <Vokabelhinweis />}
       {/* Die Filterzeile ist die „Stärke nach Status“, auf den Ausschnitt
@@ -238,20 +239,22 @@ export function Einheitentabelle({ abschnittId, einheitId, aufEinheit, aufTagebu
         jeStatus={tabelle.jeStatus}
         wahl={statuswahl}
         aufSchalten={(status) => { setzeStatuswahl((bisher) => umgeschaltet(bisher, status)); }}
-        aufAlle={() => { setzeStatuswahl([]); }}
-        zustand={spaltenzustand(wahl)}
+        aufAlle={filterangaben.status.aufAlle}
+        zustand={spaltenzustand(wahl, laden.tabelle?.gruppierung?.titel)}
       />
+      <Filterband {...filterangaben} />
 
       <Tabelle
         tabelle={laden.tabelle}
         spalten={spalten}
-        ansicht={{ gefiltert: [...statuswahl, suche].some((wert) => wert !== ""), mitAbschnitt }}
+        ansicht={{ gefiltert: istGefiltert(filterangaben), mitAbschnitt }}
         zeileFuer={zeileFuer}
+        aufGruppe={auswertung.schalteGruppe}
       />
       <Auswahlbereich markierung={markierung} gewaehlte={gewaehlte} nurLesen={nurLesen} aufMaske={setzeMaske} aufTagebuch={aufTagebuch} />
       <Tabellenfuss gezeigt={zeilen.length} gesamtzahl={tabelle.gesamtzahl} hinweis={zellhinweis.sichtbar} />
 
-      {einheitId !== undefined && <Untertabellen einheitId={einheitId} />}
+      {einheitId !== undefined && detail?.offen !== true && <Untertabellen einheitId={einheitId} />}
 
       <Einheitenmasken
         maske={maske}
@@ -301,10 +304,11 @@ interface TabelleEigenschaften {
     readonly mitAbschnitt: boolean;
   };
   readonly zeileFuer: (zeile: Tabellenzeile, tiefe?: number) => React.JSX.Element;
+  readonly aufGruppe: (schluessel: string) => void;
 }
 
-/** Kopf, Zeilen (flach oder gegliedert) und Summen. */
-function Tabelle({ tabelle, spalten, ansicht, zeileFuer }: TabelleEigenschaften): React.JSX.Element {
+/** Kopf, Zeilen (flach, gegliedert oder gruppiert) und Summen. */
+function Tabelle({ tabelle, spalten, ansicht, zeileFuer, aufGruppe }: TabelleEigenschaften): React.JSX.Element {
   const zeilen = tabelle?.zeilen ?? [];
   const { gefiltert, mitAbschnitt } = ansicht;
   return (
@@ -324,7 +328,16 @@ function Tabelle({ tabelle, spalten, ansicht, zeileFuer }: TabelleEigenschaften)
             ))}
           </tr>
         </thead>
-        {tabelle?.gliederung === undefined ? (
+        {tabelle?.gruppierung !== undefined ? (
+          <GruppierteZeilen
+            gruppierung={tabelle.gruppierung}
+            zeilen={zeilen}
+            fenster={{ von: tabelle.von, gefiltert, mitAbschnitt }}
+            spalten={spalten}
+            zeileFuer={zeileFuer}
+            aufGruppe={aufGruppe}
+          />
+        ) : tabelle?.gliederung === undefined ? (
           <tbody>{zeilen.map((zeile) => zeileFuer(zeile))}</tbody>
         ) : (
           <GegliederteZeilen
@@ -338,13 +351,17 @@ function Tabelle({ tabelle, spalten, ansicht, zeileFuer }: TabelleEigenschaften)
         {/* Die Summe steht unter der Tabelle und zählt genau das, was
             darüber steht — den Ausschnitt, nicht den Einsatz. Entfernte
             Einheiten bleiben sichtbar, zählen aber nicht mit (§5.4.5); die
-            Ist-Stärke des Einsatzes steht im Kopfband. */}
-        <Tabellensumme
-          zeilen={zeilen}
-          spalten={spalten}
-          ausschnitt={zeilen.length !== (tabelle?.gesamtzahl ?? 0)}
-          mitAbschnitt={mitAbschnitt}
-        />
+            Ist-Stärke des Einsatzes steht im Kopfband. Gruppiert steht
+            die Summe oben: Zugeklappte Zeilen fehlten ihr hier. */}
+        {tabelle?.gruppierung === undefined && (
+          <Tabellensumme
+            zeilen={zeilen}
+            spalten={spalten}
+            ausschnitt={zeilen.length !== (tabelle?.gesamtzahl ?? 0)}
+            mitAbschnitt={mitAbschnitt}
+            gefiltert={gefiltert}
+          />
+        )}
       </table>
     </div>
   );

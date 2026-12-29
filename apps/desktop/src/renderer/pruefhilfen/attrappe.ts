@@ -18,6 +18,8 @@ import type { Antwort, Mitteilung, Ruf } from "../../kontrakt/index.js";
 export interface Attrappe extends Bruecke {
   readonly rufe: Ruf[];
   antwortet(art: Ruf["art"], wert: unknown): void;
+  /** Rechnet die Antwort aus dem Ruf — wo der Test an Filtern und Ausschnitt hängt. */
+  antwortetMit<A extends Ruf["art"]>(art: A, rechne: (ruf: Extract<Ruf, { art: A }>) => unknown): void;
   scheitert(art: Ruf["art"], meldung: string): void;
   /** Schiebt eine Mitteilung, als kaeme sie aus dem Main. */
   schiebe(mitteilung: Mitteilung): void;
@@ -29,12 +31,17 @@ export interface Attrappe extends Bruecke {
 export function baueAttrappe(): Attrappe {
   const rufe: Ruf[] = [];
   const antworten = new Map<string, Antwort<unknown>>();
+  const rechner = new Map<string, (ruf: never) => unknown>();
   const hoerer: ((mitteilung: Mitteilung) => void)[] = [];
   const attrappe: Attrappe = {
     rufe,
     plattform: "linux",
     electron: "43.0.0",
+    antwortetMit(art, rechne) {
+      rechner.set(art, rechne);
+    },
     antwortet(art, wert) {
+      rechner.delete(art);
       antworten.set(art, { ok: true, wert });
     },
     scheitert(art, meldung) {
@@ -52,6 +59,8 @@ export function baueAttrappe(): Attrappe {
     },
     async ruf(anfrage) {
       rufe.push(anfrage);
+      const rechne = rechner.get(anfrage.art);
+      if (rechne !== undefined) return { ok: true, wert: rechne(anfrage as never) };
       return antworten.get(anfrage.art) ?? { ok: true, wert: null };
     },
     aufMitteilung(hoert) {

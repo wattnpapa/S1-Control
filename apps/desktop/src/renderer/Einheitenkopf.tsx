@@ -11,6 +11,8 @@
  * Tabelle.
  */
 
+import type { ReactNode } from "react";
+
 import { Klappmenue, Menueeintrag } from "./Klappmenue.js";
 import { TEXT_NUR_LESEN } from "./Maske.js";
 import { Spaltenmenue } from "./Spaltenmenue.js";
@@ -28,13 +30,15 @@ export interface EinheitenkopfEigenschaften {
   /** Öffnet den Scanner der Lage; fehlt er, fehlt der Eintrag. */
   readonly aufScanner?: (() => void) | undefined;
   readonly spalten: Spaltenwahl;
+  /** Filter, Gruppierung und Detailansicht (`Auswertungsleiste.tsx`), vor „Spalten“. */
+  readonly werkzeuge?: ReactNode;
 }
 
 function kurz(name: string): string {
   return kuerzelText(kuerzel(name) as never);
 }
 
-export function Einheitenkopf({ zahl, nurLesen, suche, aufMaske, aufScanner, spalten }: EinheitenkopfEigenschaften): React.JSX.Element {
+export function Einheitenkopf({ zahl, nurLesen, suche, aufMaske, aufScanner, spalten, werkzeuge }: EinheitenkopfEigenschaften): React.JSX.Element {
   return (
     <>
       <div className="einheitenkopf">
@@ -47,13 +51,14 @@ export function Einheitenkopf({ zahl, nurLesen, suche, aufMaske, aufScanner, spa
           <input
             id="einheitensuche"
             value={suche.wert}
-            placeholder="Einheit, Organisation, Ort, Kennzeichen …"
+            placeholder="Einheit, OV, Funk, Kennzeichen, AGT …"
             onChange={(e) => {
               suche.aufSuche(e.target.value);
             }}
-            title={`In die Suche springen (${kurz("suchen")})`}
+            title={`Findet Einheit, Organisation, Ort, Zug, Funkrufname, Einheitsführung, Kennzeichen, Fahrzeugtyp, Qualifikation und Bemerkung (${kurz("suchen")})`}
           />
         </label>
+        {werkzeuge}
         <Spaltenmenue wahl={spalten} />
       </div>
       {nurLesen && (
