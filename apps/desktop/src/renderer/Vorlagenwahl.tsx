@@ -85,6 +85,8 @@ export function Vorlagenwahl({ gewaehlt, aufWahl }: VorlagenwahlEigenschaften): 
         Vorlage suchen
         <input
           type="search"
+          // Der Fokus beginnt hier und nicht in der Schnellanlage darüber: „tippen, Enter, Enter“ bleibt, wie es war.
+          data-startfokus
           value={text}
           role="combobox"
           aria-expanded="true"

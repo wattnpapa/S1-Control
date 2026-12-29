@@ -17,6 +17,8 @@
  * Untertabelle gerade zeigt.
  */
 
+import type { StrukturierterFunkrufname } from "@s1/domaene";
+
 import type { Entwurf } from "./index.js";
 
 /** Ein optionaler Text als Nutzlastfeld — oder gar nicht, wenn er leer ist. */
@@ -98,6 +100,7 @@ export interface Fahrzeuganlage {
   readonly typ: string;
   readonly bezeichnung?: string;
   readonly kennzeichen?: string;
+  readonly funkrufname?: StrukturierterFunkrufname;
   readonly status: string;
 }
 
@@ -110,6 +113,7 @@ export function fahrzeugAnlegen(anlage: Fahrzeuganlage): Entwurf {
       typ: anlage.typ.trim(),
       ...optional("bezeichnung", anlage.bezeichnung),
       ...optional("kennzeichen", anlage.kennzeichen),
+      ...(anlage.funkrufname === undefined ? {} : { funkrufname: anlage.funkrufname }),
       status: anlage.status,
     },
   };

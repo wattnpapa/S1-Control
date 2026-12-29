@@ -13,42 +13,30 @@
  * „Zeile kopieren“ ist dieselbe Maske mit einer `vorbelegung` (aus
  * `einheitKopie.ts`): Sie beginnt auf „Ohne Vorlage“ mit den Werten der
  * Quellzeile und schreibt, was dann dasteht — eine Kopie ist eine Anlage.
+ *
+ * Über der Vorlagensuche steht die Schnellanlage (`Schnellanlage.tsx`): Ein
+ * Funkrufname oder eine Kurzbezeichnung füllt die Felder vor.
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
-import {
-  ORGANISATIONEN,
-  TAKTISCHE_EBENEN,
-  ebeneTitel,
-  organisationTitel,
-  vorlage as vorlageNach,
-  vorlagenOrganisationen,
-  type Organisation,
-  type TaktischeEbene,
-} from "@s1/domaene";
+import { vorlage as vorlageNach, type Organisation } from "@s1/domaene";
 
 import { Maske } from "./Maske.js";
-import { Abschnittswahl, Staerkefelder, zahl, type Staerkeeingabe } from "./Maskenfelder.js";
-import { Vorlagenwahl, sollText } from "./Vorlagenwahl.js";
+import { Abschnittswahl, zahl } from "./Maskenfelder.js";
+import { AusVorlage, FreieFelder, Funkruffeld, type FreieEingabe } from "./EinheitAnlegenFelder.js";
+import { Schnellanlage } from "./Schnellanlage.js";
 import type { Anlagevorbelegung } from "./einheitKopie.js";
+import { feldwerte, schnellzustand, vonHandGesetzt, type Schnellfeld } from "./schnellanlagewerte.js";
 import { anlageAusVorlage, istStaerkeEingabe } from "../kontrakt/bedienschritte.js";
 import { einheitsanlage } from "../kontrakt/einheitsanlage.js";
 import type { Entwurf } from "../kontrakt/index.js";
+import { funkrufnameDerAnlage } from "../kontrakt/schnellanlage.js";
 import { neueId } from "./kennungen.js";
 import { useLaden } from "./laden.js";
-import { useAnlegeversuch } from "./Anlegeversuch.js";
+import { useAnlegeversuch, type Anlegeversuch } from "./Anlegeversuch.js";
 
 export type Weg = "vorlage" | "frei";
-
-interface FreieEingabe {
-  readonly bezeichnung: string;
-  readonly organisation: Organisation | "";
-  readonly ebene: TaktischeEbene | "";
-  readonly staerke: Staerkeeingabe;
-  /** Nur bei einer Kopie aus einer Zeile, die selbst aus einer Vorlage stammt. */
-  readonly vorlageId?: string;
-}
 
 const LEER: FreieEingabe = {
   bezeichnung: "",
@@ -97,7 +85,13 @@ function freiAus(vorbelegung: Anlagevorbelegung): FreieEingabe {
   return { bezeichnung, organisation, ebene, staerke, ...(vorlageId === undefined ? {} : { vorlageId }) };
 }
 
-function vorlagenEntwurf(vorlageId: string, organisation: Organisation | "", gemeinsam: Gemeinsam): Entwurf | undefined {
+interface Vorlagenangaben {
+  readonly vorlageId: string;
+  readonly organisation: Organisation | "";
+  readonly bezeichnung: string;
+}
+
+function vorlagenEntwurf({ vorlageId, organisation, bezeichnung }: Vorlagenangaben, gemeinsam: Gemeinsam): Entwurf | undefined {
   const gewaehlt = vorlageNach(vorlageId);
   if (gewaehlt === undefined || gemeinsam.ziel === "") return undefined;
   return anlageAusVorlage({
@@ -106,6 +100,7 @@ function vorlagenEntwurf(vorlageId: string, organisation: Organisation | "", gem
     vorlage: gewaehlt,
     reihenfolge: gemeinsam.reihenfolge,
     ...(organisation === "" ? {} : { organisation }),
+    ...(bezeichnung.trim() === "" ? {} : { bezeichnung: bezeichnung.trim() }),
     ...(gemeinsam.herkunft.trim() === "" ? {} : { herkunft: gemeinsam.herkunft.trim() }),
   });
 }
@@ -129,49 +124,96 @@ export interface EinheitAnlegenEigenschaften {
  */
 interface Anlagekennung {
   readonly einheitId: string;
+  readonly fahrzeugId: string;
   readonly reihenfolge: number;
+}
+
+/**
+ * Schreibt die Einheit und danach, wo genannt, ihren Funkrufnamen.
+ *
+ * Zwei Bedienschritte, weil es zwei Ereignisse sind. Scheitert der zweite,
+ * steht die Einheit schon da: Eine Wiederholung schreibt dann nur noch den
+ * Funkrufnamen.
+ */
+function useAnlage(aufSchliessen: () => void): {
+  readonly versuch: Anlegeversuch;
+  readonly einheitSteht: boolean;
+  readonly schreibe: (funkrufname: string, entwurf: (kennung: Anlagekennung) => Entwurf | undefined) => Promise<void>;
+} {
+  const laden = useLaden();
+  const versuch = useAnlegeversuch();
+  const steht = useRef(false);
+  const [einheitSteht, setzeEinheitSteht] = useState(false);
+
+  async function schreibe(funkrufname: string, bauEinheit: (kennung: Anlagekennung) => Entwurf | undefined): Promise<void> {
+    // Die Kennung entsteht erst beim Bestätigen: Jede Anlage bekommt ihre eigene –
+    // und behält sie, bis der Dialog schließt (siehe `Anlagekennung`).
+    const kennung = versuch.kennung<Anlagekennung>(() => ({
+      einheitId: neueId("E"),
+      fahrzeugId: neueId("F"),
+      reihenfolge: (laden.tabelle?.gesamtzahl ?? 0) + 1,
+    }));
+    if (!steht.current) {
+      const einheit = bauEinheit(kennung);
+      if (einheit === undefined || (await versuch.schreibe(einheit))?.art !== "geschrieben") return;
+      steht.current = true;
+    }
+    const funk = funkrufnameDerAnlage(kennung.einheitId, kennung.fahrzeugId, funkrufname);
+    const vollstaendig = funk === undefined || (await versuch.schreibe(funk))?.art === "geschrieben";
+    if (vollstaendig) aufSchliessen();
+    else setzeEinheitSteht(true);
+    await laden.holeTabelle();
+    await laden.holeBaum();
+  }
+
+  return { versuch, einheitSteht, schreibe };
+}
+
+function Teilweise(): React.JSX.Element {
+  return (
+    <p role="status" className="warnung">
+      Die Einheit ist angelegt, nur der Funkrufname fehlt noch. Erneutes Bestätigen trägt ihn nach; alles andere bitte in
+      der Tabelle ändern.
+    </p>
+  );
 }
 
 export function EinheitAnlegen({ abschnittId, aufSchliessen, vorbelegung, anfangsweg }: EinheitAnlegenEigenschaften): React.JSX.Element {
   const laden = useLaden();
   const [weg, setzeWeg] = useState<Weg>(anfangsweg ?? (vorbelegung === undefined ? "vorlage" : "frei"));
-  const [vorlageId, setzeVorlageId] = useState("");
+  const [schnell, setzeSchnell] = useState(() => schnellzustand(vorbelegung?.herkunft));
   const [vorlagenOrganisation, setzeVorlagenOrganisation] = useState<Organisation | "">("");
   const [frei, setzeFrei] = useState<FreieEingabe>(vorbelegung === undefined ? LEER : freiAus(vorbelegung));
-  const [herkunft, setzeHerkunft] = useState(vorbelegung?.herkunft ?? "");
   const [ziel, setzeZiel] = useState(vorbelegung?.abschnittId ?? abschnittId ?? "");
+  const { vorlageId, bezeichnung, herkunft, funkrufname } = feldwerte(schnell);
 
-  const versuch = useAnlegeversuch();
+  const { versuch, einheitSteht, schreibe } = useAnlage(aufSchliessen);
 
-  const bereit = !versuch.gesperrt && ziel !== "" && (weg === "frei" ? freiVollstaendig(frei, ziel) : vorlageNach(vorlageId) !== undefined);
+  const vollstaendig = ziel !== "" && (weg === "frei" ? freiVollstaendig(frei, ziel) : vorlageNach(vorlageId) !== undefined);
 
-  async function schreibe(): Promise<void> {
-    // Die Kennung entsteht erst beim Bestätigen: Jede Anlage bekommt ihre eigene –
-    // und behält sie, bis der Dialog schließt (siehe `Anlagekennung`).
-    const kennung = versuch.kennung<Anlagekennung>(() => ({
-      einheitId: neueId("E"),
-      reihenfolge: (laden.tabelle?.gesamtzahl ?? 0) + 1,
-    }));
-    const gemeinsam: Gemeinsam = { ...kennung, ziel, herkunft };
-    const entwurf =
-      weg === "frei" ? freierEntwurf(frei, gemeinsam) : vorlagenEntwurf(vorlageId, vorlagenOrganisation, gemeinsam);
-    if (entwurf === undefined) return;
-    const ergebnis = await versuch.schreibe(entwurf);
-    if (ergebnis?.art !== "geschrieben") return;
-    aufSchliessen();
-    await laden.holeTabelle();
-    await laden.holeBaum();
+  function setzeFeld(feld: Schnellfeld, wert: string): void {
+    setzeSchnell((bisher) => vonHandGesetzt(bisher, feld, wert));
+  }
+
+  async function bestaetige(): Promise<void> {
+    await schreibe(funkrufname, (kennung) => {
+      const gemeinsam: Gemeinsam = { ...kennung, ziel, herkunft };
+      return weg === "frei"
+        ? freierEntwurf(frei, gemeinsam)
+        : vorlagenEntwurf({ vorlageId, organisation: vorlagenOrganisation, bezeichnung }, gemeinsam);
+    });
   }
 
   return (
     <Maske
       titel={vorbelegung === undefined ? "Einheit anlegen" : `„${vorbelegung.quelle}“ kopieren`}
       bestaetigungstext={vorbelegung === undefined ? "Einheit anlegen" : "Kopie anlegen"}
-      bereit={bereit}
+      bereit={!versuch.gesperrt && (vollstaendig || einheitSteht)}
       aufAbbrechen={aufSchliessen}
-      aufBestaetigen={schreibe}
+      aufBestaetigen={bestaetige}
     >
       {versuch.anzeige}
+      {einheitSteht && <Teilweise />}
       <div className="spaltengruppen" role="group" aria-label="Anlegen">
         <button
           type="button"
@@ -193,15 +235,29 @@ export function EinheitAnlegen({ abschnittId, aufSchliessen, vorbelegung, anfang
         </button>
       </div>
       {weg === "vorlage" ? (
-        <AusVorlage
-          vorlageId={vorlageId}
-          organisation={vorlagenOrganisation}
-          aufVorlage={(id) => {
-            setzeVorlageId(id);
-            setzeVorlagenOrganisation("");
-          }}
-          aufOrganisation={setzeVorlagenOrganisation}
-        />
+        <>
+          <Schnellanlage
+            zustand={schnell}
+            aufZustand={setzeSchnell}
+            aufOhneVorlage={(name) => {
+              setzeFrei((bisher) => ({ ...bisher, bezeichnung: name, organisation: "THW" }));
+              setzeWeg("frei");
+            }}
+          />
+          <AusVorlage
+            vorlageId={vorlageId}
+            organisation={vorlagenOrganisation}
+            bezeichnung={bezeichnung}
+            aufVorlage={(id) => {
+              setzeFeld("vorlageId", id);
+              setzeVorlagenOrganisation("");
+            }}
+            aufOrganisation={setzeVorlagenOrganisation}
+            aufBezeichnung={(wert) => {
+              setzeFeld("bezeichnung", wert);
+            }}
+          />
+        </>
       ) : (
         <FreieFelder wert={frei} aufWert={setzeFrei} />
       )}
@@ -210,11 +266,17 @@ export function EinheitAnlegen({ abschnittId, aufSchliessen, vorbelegung, anfang
         <input
           value={herkunft}
           onChange={(e) => {
-            setzeHerkunft(e.target.value);
+            setzeFeld("herkunft", e.target.value);
           }}
           placeholder="z. B. THW OV Oldenburg"
         />
       </label>
+      <Funkruffeld
+        wert={funkrufname}
+        aufWert={(wert) => {
+          setzeFeld("funkrufname", wert);
+        }}
+      />
       <label>
         Abschnitt
         <Abschnittswahl wert={ziel} abschnitte={laden.baum?.baum ?? []} aufWahl={setzeZiel} />
@@ -234,113 +296,5 @@ function Anlagehinweis({ weg, kopie }: { readonly weg: Weg; readonly kopie: bool
       {kopie &&
         " Eine Kopie ist eine neue, angeforderte Einheit: Aufträge, Fahrzeuge, Personen, Status und Zeiten der Quelle werden nicht übernommen."}
     </p>
-  );
-}
-
-function AusVorlage({
-  vorlageId,
-  organisation,
-  aufVorlage,
-  aufOrganisation,
-}: {
-  readonly vorlageId: string;
-  readonly organisation: Organisation | "";
-  readonly aufVorlage: (id: string) => void;
-  readonly aufOrganisation: (organisation: Organisation) => void;
-}): React.JSX.Element {
-  const gewaehlt = vorlageNach(vorlageId);
-  // Die Träger der Vorlage zuerst, dann alle übrigen: Eine KatS-Einheit kann
-  // auch eine Organisation stellen, an die der Katalog nicht gedacht hat.
-  const traeger = gewaehlt === undefined ? [] : vorlagenOrganisationen(gewaehlt);
-  const auswahl = [...traeger, ...ORGANISATIONEN.filter((eintrag) => !traeger.includes(eintrag))];
-  return (
-    <>
-      <Vorlagenwahl gewaehlt={vorlageId} aufWahl={aufVorlage} />
-      {gewaehlt !== undefined && (
-        <>
-          <p className="vorlagengewaehlt" aria-live="polite">
-            Gewählt: <strong>{gewaehlt.bezeichnung}</strong>
-            {gewaehlt.lang === undefined ? "" : ` — ${gewaehlt.lang}`}
-            {gewaehlt.sollStaerke === undefined ? ", ohne Soll-Stärke" : ` (Soll ${sollText(gewaehlt)})`}
-          </p>
-          <label>
-            Organisation
-            <select
-              value={organisation === "" ? gewaehlt.organisation : organisation}
-              onChange={(e) => {
-                aufOrganisation(e.target.value as Organisation);
-              }}
-            >
-              {auswahl.map((eintrag) => (
-                <option key={eintrag} value={eintrag}>
-                  {organisationTitel(eintrag)}
-                </option>
-              ))}
-            </select>
-          </label>
-        </>
-      )}
-    </>
-  );
-}
-
-function FreieFelder({
-  wert,
-  aufWert,
-}: {
-  readonly wert: FreieEingabe;
-  readonly aufWert: (wert: FreieEingabe) => void;
-}): React.JSX.Element {
-  return (
-    <>
-      <label>
-        Bezeichnung
-        <input
-          value={wert.bezeichnung}
-          onChange={(e) => {
-            aufWert({ ...wert, bezeichnung: e.target.value });
-          }}
-          placeholder="z. B. FW LZ Hude"
-        />
-      </label>
-      <label>
-        Organisation
-        <select
-          value={wert.organisation}
-          onChange={(e) => {
-            aufWert({ ...wert, organisation: e.target.value as Organisation | "" });
-          }}
-        >
-          <option value="">— bitte wählen —</option>
-          {ORGANISATIONEN.map((eintrag) => (
-            <option key={eintrag} value={eintrag}>
-              {organisationTitel(eintrag)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Ebene
-        <select
-          value={wert.ebene}
-          onChange={(e) => {
-            aufWert({ ...wert, ebene: e.target.value as TaktischeEbene | "" });
-          }}
-        >
-          <option value="">— bitte wählen —</option>
-          {TAKTISCHE_EBENEN.map((eintrag) => (
-            <option key={eintrag} value={eintrag}>
-              {ebeneTitel(eintrag)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <Staerkefelder
-        wert={wert.staerke}
-        aufWert={(staerke) => {
-          aufWert({ ...wert, staerke });
-        }}
-      />
-    </>
   );
 }
