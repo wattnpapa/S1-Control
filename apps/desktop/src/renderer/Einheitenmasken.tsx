@@ -9,14 +9,13 @@
  * Regel. Die Trennung ist der Grund, aus dem sich die Regeln aus §5.4 ohne
  * DOM prüfen lassen.
  *
- * Zwei der fünf haben eine Warnung im Text, und beide stehen dort nicht aus
- * Höflichkeit:
+ * Verschieben, Entfernen, „Status …“ und „Zugehörigkeit …“ haben eigene
+ * Dateien, weil sie an einem Zug auch die Teileinheiten kennen
+ * (S1-Ausbau §3); hier stehen Aufteilen und Zusammenführen.
  *
- *  * **Entfernen** verlangt einen Grund (§2.4), weil es eine gemeldete Kraft
- *    aus allen Summen nimmt, ohne sie zu löschen (§5.4.5).
- *  * **Zusammenführen** ist nicht umkehrbar: Der Rückweg teilt aus
- *    dem Ziel eine Einheit mit **neuer** Id ab; alles, was auf die alte
- *    zeigte, zeigt weiter dorthin.
+ * **Zusammenführen** warnt im Text, und nicht aus Höflichkeit: Es ist nicht
+ * umkehrbar. Der Rückweg teilt aus dem Ziel eine Einheit mit **neuer** Id ab;
+ * alles, was auf die alte zeigte, zeigt weiter dorthin.
  */
 
 import { useEffect, useState } from "react";
@@ -29,10 +28,13 @@ import { Erfassungsboegen } from "./Erfassungsboegen.js";
 import { FunkUndErreichbarkeitAusLage } from "./FunkUndErreichbarkeit.js";
 import { kopieVorbelegung } from "./einheitKopie.js";
 import { Maske } from "./Maske.js";
+import { Entfernmaske } from "./Entfernmaske.js";
 import { Statusmaske } from "./Statusmaske.js";
+import { Verschiebemaske } from "./Verschiebemaske.js";
+import { Zugehoerigkeitsmaske } from "./Zugehoerigkeitsmaske.js";
 import { Abschnittswahl, Staerkefelder, zahl, type Staerkeeingabe } from "./Maskenfelder.js";
 import type { Einheitenmaske } from "./Einheitentabelle.js";
-import { aufteilung, entfernung, istStaerkeEingabe, verschiebung, zusammenfuehrung } from "../kontrakt/bedienschritte.js";
+import { aufteilung, istStaerkeEingabe, zusammenfuehrung } from "../kontrakt/bedienschritte.js";
 import { useAnlegeversuch } from "./Anlegeversuch.js";
 import { neueId } from "./kennungen.js";
 import { useLaden } from "./laden.js";
@@ -59,15 +61,11 @@ export function Einheitenmasken({
 }: EinheitenmaskenEigenschaften): React.JSX.Element | null {
   const laden = useLaden();
   const [ziel, setzeZiel] = useState(abschnittId ?? "");
-  const [grund, setzeGrund] = useState("");
   const [bezeichnung, setzeBezeichnung] = useState("");
   const [staerke, setzeStaerke] = useState<Staerkeeingabe>({ fuehrer: "0", unterfuehrer: "0", mannschaft: "0" });
 
   useEffect(() => {
-    // Beim Verschieben ist der gewählte Abschnitt der **Herkunftsort** der
-    // markierten Einheiten; ihn als Ziel vorzubelegen hieße, ein Übernehmen
-    // anzubieten, das nichts bewegt. Beim Anlegen ist er das richtige Ziel.
-    setzeZiel(maske === "verschieben" ? "" : (abschnittId ?? ""));
+    setzeZiel(abschnittId ?? "");
   }, [abschnittId, maske]);
 
   const versuch = useAnlegeversuch();
@@ -76,8 +74,6 @@ export function Einheitenmasken({
   // andere öffnet, beginnt neu.
   useEffect(() => {
     verwerfeVersuch();
-    // Der Grund der vorigen Entfernung gilt nicht für die nächste.
-    setzeGrund("");
   }, [maske, verwerfeVersuch]);
 
   const erste = gewaehlte[0];
@@ -88,7 +84,6 @@ export function Einheitenmasken({
     if (ergebnis?.art !== "geschrieben") return;
     aufSchliessen();
     aufGeschrieben?.();
-    setzeGrund("");
     await laden.holeTabelle();
     await laden.holeBaum();
   }
@@ -145,45 +140,12 @@ export function Einheitenmasken({
   if (maske === "verschieben" && gewaehlte.length === 0) return null;
 
   if (maske === "verschieben") {
-    return (
-      <Maske
-        titel={`${String(gewaehlte.length)} Einheit(en) verschieben`}
-        bestaetigungstext="Verschieben"
-        bereit={!versuch.gesperrt && ziel !== "" && gewaehlte.some((zeile) => zeile.abschnittId !== ziel)}
-        bereitGrund={ziel === "" ? "Zielabschnitt wählen" : "Ziel ist der bisherige Abschnitt – anderen Abschnitt wählen"}
-        aufAbbrechen={aufSchliessen}
-        aufBestaetigen={() => {
-          return (async () => {
-            // Je Einheit ein Ereignis, und zwar nacheinander: Jede trägt ihren
-            // eigenen `vorher`-Wert (§2.2a), und ein gemeinsames Ereignis für
-            // mehrere Einheiten gibt es im Katalog nicht.
-            for (const zeile of gewaehlte) {
-              const ergebnis = await versuch.schreibe(verschiebung(zeile.einheitId, zeile.abschnittId, ziel));
-              // Scheitert eine, bleibt die Maske offen; die bereits verschobenen
-              // stehen schon am Ziel, die Wiederholung ändert an ihnen nichts.
-              if (ergebnis?.art !== "geschrieben") return;
-            }
-            aufSchliessen();
-            aufGeschrieben?.();
-            await laden.holeTabelle();
-            await laden.holeBaum();
-          })();
-        }}
-      >
-        <label>
-          Nach Abschnitt
-          <Abschnittswahl wert={ziel} abschnitte={abschnitte} aufWahl={setzeZiel} />
-        </label>
-        <ul className="hinweistext">
-          {gewaehlte.map((zeile) => (
-            <li key={zeile.einheitId}>
-              {zeile.anzeige} (bisher {zeile.abschnittName})
-            </li>
-          ))}
-        </ul>
-        {versuch.anzeige}
-      </Maske>
-    );
+    return <Verschiebemaske gewaehlte={gewaehlte} aufSchliessen={aufSchliessen} aufGeschrieben={aufGeschrieben} />;
+  }
+
+  // Zug zuordnen, bilden, lösen, Stärkequelle (S1-Ausbau §3).
+  if (maske === "zugehoerigkeit") {
+    return gewaehlte.length === 0 ? null : <Zugehoerigkeitsmaske gewaehlte={gewaehlte} aufSchliessen={aufSchliessen} aufGeschrieben={aufGeschrieben} />;
   }
 
   if (maske === "aufteilen" && erste !== undefined) {
@@ -303,48 +265,13 @@ export function Einheitenmasken({
   }
 
   if (maske === "entfernen" && erste !== undefined) {
-    return (
-      <Maske
-        titel={`„${erste.anzeige}“ entfernen`}
-        bestaetigungstext="Entfernen"
-        bereit={!versuch.gesperrt && grund.trim().length > 0}
-        bereitGrund="Grund eintragen (Pflicht)"
-        aufAbbrechen={aufSchliessen}
-        aufBestaetigen={() => {
-          return schreibe(entfernung(erste.einheitId, grund.trim()));
-        }}
-      >
-        <p className="hinweistext" data-testid="entfernen-betrifft">
-          Betrifft: „{erste.anzeige}“, Stärke {gemeldeteZahlen(erste)} ({String(gemeldeteKoepfe(erste))} Kräfte).
-        </p>
-        <label>
-          Grund (Pflicht)
-          <input
-            value={grund}
-            onChange={(e) => {
-              setzeGrund(e.target.value);
-            }}
-          />
-        </label>
-        <p className="hinweistext">
-          Entfernen ist kein Löschen: Die Einheit bleibt in der Akte und im Tagebuch, fällt
-          aber aus allen Summen. Wer das später liest, soll erfahren, warum eine gemeldete Kraft
-          nicht mehr zählt — deshalb ist der Grund Pflicht.
-        </p>
-        {versuch.anzeige}
-      </Maske>
-    );
+    return <Entfernmaske key={erste.einheitId} zeile={erste} aufSchliessen={aufSchliessen} aufGeschrieben={aufGeschrieben} />;
   }
 
   return null;
 }
 
 /** Die gemeldete Stärke der Zeile: Die wirksame ist null, wenn die Köpfe beim Zug zählen (S1-Ausbau §3). */
-function gemeldeteZahlen(zeile: Tabellenzeile): string {
-  const s = projektion.gemeldeteStaerkeDerZeile(zeile);
-  return `${String(s.fuehrer)}/${String(s.unterfuehrer)}/${String(s.mannschaft)}`;
-}
-
 function gemeldeteKoepfe(zeile: Tabellenzeile): number {
   const s = projektion.gemeldeteStaerkeDerZeile(zeile);
   return s.fuehrer + s.unterfuehrer + s.mannschaft;

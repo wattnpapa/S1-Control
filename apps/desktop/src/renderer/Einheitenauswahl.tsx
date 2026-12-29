@@ -60,6 +60,12 @@ export function auswahlschritte(anzahl: number): readonly Auswahlschritt[] {
       titel: "Status, Abschnitt, Schicht und Eintreffzeit für die markierten Einheiten in einem Schritt",
     },
     { maske: "verschieben", text: "Verschieben", menuetext: "Verschieben …", kurz: kurz("verschieben") },
+    {
+      maske: "zugehoerigkeit",
+      text: "Zugehörigkeit …",
+      menuetext: "Zugehörigkeit …",
+      titel: "Einem Zug zuordnen, aus der Auswahl einen Zug bilden oder aus dem Zug lösen",
+    },
     eine && { maske: "aufteilen", text: "Aufteilen", menuetext: "Aufteilen …" },
     { maske: "zusammenfuehren", text: "Zusammenführen", menuetext: "Zusammenführen …", ...(eine ? { sperre: "Zwei Einheiten wählen" } : {}) },
     eine && {

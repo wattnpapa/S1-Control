@@ -245,6 +245,7 @@ export type {
   Spaltenzelle,
   Zugangaben,
   Zugwahl,
+  Zugwarnung,
   Statusspalte,
   Statustafel,
   Statuszeile,
@@ -606,5 +607,5 @@ export {
 export * from "./fachlage-werte.js";
 // S1-Ausbau: Stärkequelle und Spaltenarten, „Status seit" und OV-Abwesenheit.
 export * from "./zug-werte.js";
-export { ovAbwesenheit, statusSeit, type OvAbwesenheit } from "./statuszeit.js";
+export { ovAbwesenheit, ovAbwesenheitAus, statusSeit, type OvAbwesenheit } from "./statuszeit.js";
 export type { SpalteZustand } from "./zustand-spalten.js";

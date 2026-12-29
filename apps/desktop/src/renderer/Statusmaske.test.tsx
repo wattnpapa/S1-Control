@@ -6,12 +6,13 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { Tabellenzeile } from "@s1/domaene";
+import { datumZeitGruppe, type Tabellenzeile } from "@s1/domaene";
 
 import { einbuchungsschritte } from "../kontrakt/einbuchungsschritte.js";
 import { useLaden } from "./laden.js";
 import { baueAttrappe, type Attrappe } from "./pruefhilfen/attrappe.js";
 import { Statusmaske } from "./Statusmaske.js";
+import { TEXT_ZEIT_ZUKUNFT } from "./statuszeitpunkt.js";
 
 afterEach(cleanup);
 
@@ -58,6 +59,41 @@ describe("Status und Einbuchen", () => {
       "U2:EinheitVerschoben",
       "U2:SchichtGesetzt",
     ]);
+  });
+});
+
+describe("Der Zeitpunkt", () => {
+  const bedient = () => attrappe.rufeDerArt("bedienen").map((r) => r.entwurf);
+  const uebernimm = () => fireEvent.click(screen.getByRole("button", { name: "Übernehmen" }));
+
+  it("schickt unverändert keine Zeit mit", async () => {
+    render(<Statusmaske gewaehlte={[zeile("U1", "ANMARSCH")]} aufSchliessen={vi.fn()} />);
+    expect((screen.getByLabelText("Zeitpunkt") as HTMLInputElement).value).toMatch(/^\d{6}[a-z]{3}\d{2}$/i);
+    uebernimm();
+    await waitFor(() => expect(bedient()).toHaveLength(2));
+    expect(bedient()[0]?.nutzlast).not.toHaveProperty("ereignisZeit");
+  });
+
+  it("gilt eingetragen für Status und Eintreffzeit; „OV verlassen“ kommt dazu", async () => {
+    const vorEinerStunde = new Date(Math.floor((Date.now() - 3_600_000) / 60_000) * 60_000);
+    const abfahrt = new Date(vorEinerStunde.getTime() - 3_600_000);
+    render(<Statusmaske gewaehlte={[zeile("U1", "ANMARSCH")]} aufSchliessen={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Zeitpunkt"), { target: { value: datumZeitGruppe(vorEinerStunde) } });
+    fireEvent.change(screen.getByLabelText("OV verlassen (freiwillig)"), { target: { value: datumZeitGruppe(abfahrt) } });
+    uebernimm();
+    await waitFor(() => expect(bedient()).toHaveLength(3));
+    expect(bedient()).toMatchObject([
+      { typ: "StatusGesetzt", nutzlast: { ereignisZeit: vorEinerStunde.toISOString() } },
+      { typ: "ZeitpunktGesetzt", nutzlast: { feld: "eingetroffenAm" }, neu: vorEinerStunde.toISOString() },
+      { typ: "ZeitpunktGesetzt", nutzlast: { feld: "ovVerlassenAm" }, neu: abfahrt.toISOString() },
+    ]);
+  });
+
+  it.each(["Zeitpunkt", "OV verlassen (freiwillig)"])("weist unter „%s“ eine Zeit in der Zukunft mit Klartext ab", (feld) => {
+    render(<Statusmaske gewaehlte={[zeile("U1", "ANMARSCH")]} aufSchliessen={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText(feld), { target: { value: datumZeitGruppe(new Date(Date.now() + 7_200_000)) } });
+    expect(screen.getByText(TEXT_ZEIT_ZUKUNFT, { selector: "p" })).toBeDefined();
+    expect((screen.getByRole("button", { name: "Übernehmen" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
 

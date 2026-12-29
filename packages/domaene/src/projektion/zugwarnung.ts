@@ -24,6 +24,8 @@ export interface Zugwarnung {
   readonly zug: string;
   /** Warum der Zug nicht zählt, in Worten: sein Status oder sein Abschnitt. */
   readonly stand: string;
+  /** Der Zug steht in einem Abschnitt, der nicht zählt (Angefordert, Eingang, Archiv); sein Status allein ändert nichts. */
+  readonly imAbschnitt: boolean;
   /** Die Teileinheiten vor Ort. */
   readonly teile: readonly { readonly id: Id; readonly name: string }[];
   /** Köpfe dieser Teileinheiten, die in der Ist-Stärke fehlen. */
@@ -50,14 +52,14 @@ function koepfe(einheit: EinheitZustand): number {
   return s.fuehrer + s.unterfuehrer + s.mannschaft;
 }
 
-/** „Status Anmarsch“ oder, wenn der Status nichts erklärt, der Abschnitt. */
-function stand(zustand: Zustand, zug: EinheitZustand): string {
-  const typ = zustand.abschnitte[zug.wirksamerAbschnittId]?.typ.wert;
+/** „Status ‚Anmarsch‘“ oder, wenn der Abschnitt entscheidet, sein Name. */
+function stand(zustand: Zustand, zug: EinheitZustand): Pick<Zugwarnung, "stand" | "imAbschnitt"> {
+  const abschnitt = zustand.abschnitte[zug.wirksamerAbschnittId];
+  const typ = abschnitt?.typ.wert;
   if (typ === "ARCHIV" || typ === "EINGANG" || typ === "ANGEFORDERT") {
-    const abschnitt = zustand.abschnitte[zug.wirksamerAbschnittId]?.name.wert;
-    return `Abschnitt „${typeof abschnitt === "string" && abschnitt !== "" ? abschnitt : typ}“`;
+    return { stand: `Abschnitt „${typeof abschnitt?.name.wert === "string" ? abschnitt.name.wert : typ}“`, imAbschnitt: true };
   }
-  return `Status „${statusTitel(typeof zug.status.wert === "string" ? zug.status.wert : "")}“`;
+  return { stand: `Status „${statusTitel(typeof zug.status.wert === "string" ? zug.status.wert : "")}“`, imAbschnitt: false };
 }
 
 /** Die Warnung an diesem Zug; `undefined`, wenn nichts fehlt. */
@@ -68,7 +70,7 @@ export function zugwarnung(zustand: Zustand, zug: EinheitZustand): Zugwarnung | 
   const teile = anwesende(zustand, zug);
   const fehlend = teile.reduce((summe, teil) => summe + koepfe(teil), 0);
   if (fehlend === 0) return undefined;
-  return { zugId: zug.id, zug: name(zug), stand: stand(zustand, zug), teile: teile.map((t) => ({ id: t.id, name: name(t) })), koepfe: fehlend };
+  return { zugId: zug.id, zug: name(zug), ...stand(zustand, zug), teile: teile.map((t) => ({ id: t.id, name: name(t) })), koepfe: fehlend };
 }
 
 /** Alle Warnungen des Einsatzes, nach Namen des Zuges. */

@@ -41,11 +41,13 @@ export interface Zeilenumgebung {
 export function Einheitenzeile({ zeile, spalten, tiefe, mitAbschnitt, zustand, umgebung }: EinheitenzeileEigenschaften): React.JSX.Element {
   const { nurLesen, zellen, fremd, auswahlwerte } = umgebung;
   const sperre = fremd.von(zeile.einheitId);
+  // Teileinheiten stehen eine Stufe unter ihrem Zug (S1-Ausbau §3), auch in der flachen Liste.
+  const stufe = tiefe === undefined && zeile.zugTiefe === undefined ? undefined : (tiefe ?? 0) + (zeile.zugTiefe ?? 0);
   // Sperre und Einrückung stehen an der Bezeichnung: Sie ist die Spalte, die
   // in jeder Ansicht steht.
   const anDerBezeichnung = (spalte: Spalte): Pick<ZelleEigenschaften, "einzug" | "vermerk"> =>
     spalte.schluessel === "bezeichnung"
-      ? { einzug: tiefe === undefined ? undefined : einzug(tiefe), vermerk: sperre === undefined ? undefined : sperrtext(sperre) }
+      ? { einzug: stufe === undefined ? undefined : einzug(stufe), vermerk: sperre === undefined ? undefined : sperrtext(sperre) }
       : {};
   return (
     <tr
@@ -81,7 +83,7 @@ export function Einheitenzeile({ zeile, spalten, tiefe, mitAbschnitt, zustand, u
             aufBearbeiten={() => {
               zellen.starte(zeile, spalte);
             }}
-            aufFertig={(eingabe) => zellen.schreibe(zeile, spalte, eingabe)}
+            aufFertig={(eingabe, zusatz) => zellen.schreibe(zeile, spalte, eingabe, zusatz)}
             aufAbbrechen={() => {
               zellen.verwirf(zeile, spalte);
             }}

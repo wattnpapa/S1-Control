@@ -1831,6 +1831,69 @@
           min-height: 44px;
         }
       }
+      /* S1-Ausbau §2, §3: Statusdauer, Zugverweis und Marken der Züge. */
+      .statusdauer,
+      .zugverweis,
+      .zugsumme {
+        color: var(--text-leise);
+        font-size: 0.85em;
+        font-weight: 400;
+        white-space: nowrap;
+      }
+      .zugsumme {
+        font-family: var(--mono);
+      }
+      button.zugmarke {
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .kopfband .kennzahl .koepfewarnung {
+        font-size: 13px;
+      }
+      .einheiten td.bearbeitet input.zellzeit {
+        display: inline-block;
+        width: 8rem;
+        min-height: 36px;
+      }
+      .maske fieldset.mitnahme,
+      .maske fieldset.antworten,
+      .maske fieldset.staerkequelle {
+        display: grid;
+        gap: 6px;
+        margin: 8px 0;
+        padding: 8px 12px;
+        border: var(--rahmenbreite) solid var(--rahmen-weich);
+      }
+      .maske fieldset.mitnahme p,
+      .maske fieldset.mitnahme ul,
+      .maske fieldset.antworten p,
+      .maske fieldset.staerkequelle p {
+        margin: 0;
+      }
+      .maske .zahlenpaar {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+        gap: 8px;
+      }
+      .maske .zahlwahl {
+        display: grid;
+        gap: 4px;
+        margin: 0;
+        padding: 8px 10px;
+        border: var(--rahmenbreite) solid var(--rahmen-weich);
+        cursor: pointer;
+      }
+      .maske .zahlwahl.gewaehlt {
+        border-color: var(--knopf-rahmen);
+        outline: 1px solid var(--knopf-rahmen);
+      }
+      .maske .zahlwahl input {
+        display: inline;
+        width: auto;
+      }
+      .maske .zahlwahl strong {
+        font-size: 1.15em;
+      }
       .einheiten button.statuschip:disabled {
         cursor: not-allowed;
         opacity: 0.7;

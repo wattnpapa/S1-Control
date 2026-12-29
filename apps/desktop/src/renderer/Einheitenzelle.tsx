@@ -19,6 +19,8 @@ import { statusTon, spaltenwertTitel, zeitpunktText, type Spalte, type Tabellenz
 import { Auswahlblatt } from "./Auswahlblatt.js";
 import { TEXT_NUR_LESEN } from "./Maske.js";
 import { Zellmarken } from "./Ressourcenmarken.js";
+import { zelltext, zelltitel } from "./Staerkezelle.js";
+import { useZellzeitpunkt, type Zellzusatz } from "./Zellzeitpunkt.js";
 import type { Zustandswahl } from "../kontrakt/index.js";
 
 /** Zahlenspalten stehen rechts: Wer Stärken vergleicht, liest Spalten. */
@@ -44,7 +46,7 @@ export interface ZelleEigenschaften {
   readonly werteliste?: readonly Zustandswahl[];
   readonly aufBearbeiten: () => void;
   /** Gibt der Aufrufer das Versprechen zurück, ist die Zelle bis zum Ergebnis gesperrt („…“). */
-  readonly aufFertig: (eingabe: string) => void | Promise<void>;
+  readonly aufFertig: (eingabe: string, zusatz?: Zellzusatz) => void | Promise<void>;
   readonly aufAbbrechen: () => void;
   /** Nur an der Bezeichnung: Einrückung nach der Tiefe des Bereichs (Gliederung). */
   readonly einzug?: React.CSSProperties | undefined;
@@ -68,9 +70,9 @@ export function Zelle(eigenschaften: ZelleEigenschaften): React.JSX.Element {
 }
 
 /** Das Fenster, in dem ein Auslöser läuft: ein zweiter (Doppelklick, Enter+Blur) wird ignoriert. */
-function useEinmalig(aufFertig: (eingabe: string) => void | Promise<void>): {
+function useEinmalig(aufFertig: ZelleEigenschaften["aufFertig"]): {
   readonly laeuft: boolean;
-  readonly fertig: (eingabe: string) => void;
+  readonly fertig: ZelleEigenschaften["aufFertig"];
 } {
   const sofort = useRef(false);
   const lebt = useRef(true);
@@ -82,9 +84,9 @@ function useEinmalig(aufFertig: (eingabe: string) => void | Promise<void>): {
     };
   }, []);
   const fertig = useCallback(
-    (eingabe: string): void => {
+    (eingabe: string, zusatz?: Zellzusatz): void => {
       if (sofort.current) return;
-      const folge = aufFertig(eingabe);
+      const folge = aufFertig(eingabe, zusatz);
       if (!(folge instanceof Promise)) return;
       sofort.current = true;
       setzeLaeuft(true);
@@ -103,7 +105,7 @@ function Anzeigezelle({ zeile, spalte, gesperrt, aufBearbeiten, werteliste, einz
   if (zelle === undefined) return <td />;
   const titel = zelle.umstritten
     ? "An diesem Feld hängt ein Konflikthinweis: Ein anderer Arbeitsplatz hat es zuletzt anders gesehen (§3.8)."
-    : (zelle.wanduhr ?? "");
+    : (zelltitel(zeile, spalte) ?? zelle.wanduhr ?? "");
   const schreibbar = spalte.schreibt !== undefined;
   const gesperrtHier = schreibbar && gesperrt === true;
   const ton = statusTon(typeof zelle.wert === "string" ? zelle.wert : "");
@@ -149,7 +151,7 @@ function Anzeigezelle({ zeile, spalte, gesperrt, aufBearbeiten, werteliste, einz
         )
       ) : spalte.schluessel === "letzterKontakt" ? null : (
         // „Letzter Kontakt" steht nur als Marke (`Zellmarken`): Ihr Text ist derselbe, mit Alter ab der Schwelle.
-        zelle.text
+        zelltext(zeile, spalte, zelle.text)
       )}
       <Zellmarken zeile={zeile} spalte={spalte} {...(werteliste === undefined ? {} : { werteliste })} />
       {zelle.umstritten && <span aria-label="Konflikthinweis"> ⚠</span>}
@@ -262,14 +264,15 @@ function Auswahlzelle(eigenschaften: FeldEigenschaften): React.JSX.Element {
   const istStatus = spalte.schluessel === "status";
   const eintraege = auswahleintraege(spalte, eigenschaften.werteliste, { wert: start, titel: zeile.zellen[spalte.schluessel]?.text ?? start });
   const titelVon = (wert: string): string => eintraege.find((w) => w.wert === wert)?.titel ?? wert;
-  const grund = istStatus && auswahl === "" ? TEXT_STATUS_WAEHLEN : undefined;
+  const zeitpunkt = useZellzeitpunkt(istStatus);
+  const grund = istStatus && auswahl === "" ? TEXT_STATUS_WAEHLEN : zeitpunkt.fehler;
   const uebernehme = (): void => {
     if (grund !== undefined) return;
     if (auswahl === "" && start !== "" && !leerenFrage) {
       setzeLeerenFrage(true);
       return;
     }
-    fertig(auswahl);
+    fertig(auswahl, zeitpunkt.zusatz);
   };
   const [schmal] = useState(istSchmal);
   const [nichtUebernommen, setzeNichtUebernommen] = useState(false);
@@ -309,6 +312,7 @@ function Auswahlzelle(eigenschaften: FeldEigenschaften): React.JSX.Element {
   );
   const knoepfe = (
     <span className="auswahlknoepfe">
+      {zeitpunkt.anzeige({ uebernehme, abbrechen: aufAbbrechen })}
       <button
         type="button"
         className="haupt"
